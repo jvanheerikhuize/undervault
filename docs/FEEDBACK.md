@@ -1,4 +1,4 @@
-# Eidolon Feedback & Evaluation Log
+# Undervault Feedback & Evaluation Log
 
 *This document is the primary repository for human evaluation of the game's mechanics, aesthetics, and overall feel. As you play test builds, document your thoughts here. The agents (Claude, Antigravity) will read this file when iterating on the design.*
 

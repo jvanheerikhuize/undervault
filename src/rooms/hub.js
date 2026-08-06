@@ -22,7 +22,7 @@ export const hub = {
   interactables: [
     { x: 112, verb: 'read', type: 'text', text: 'MNEMONIC GLYPH: FLUID REALITY. THE TESTING GROUND.' },
     { x: 184, verb: 'inspect', type: 'text', text: 'THE ANTEROOM. CHOOSE YOUR DESCENT.' },
-    { x: 256, verb: 'read', type: 'text', text: 'WAKE GLYPH: THE GOLDEN PATH. THE EIDOLON AWAITS.' },
+    { x: 256, verb: 'read', type: 'text', text: 'WAKE GLYPH: THE GOLDEN PATH. THE CHOIR AWAITS.' },
   ],
   exits: { left: 'gym', right: 'gallery' },
 };

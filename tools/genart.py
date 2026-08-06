@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate eidolon's sprite and tile sheets (stdlib only, deterministic).
+"""Generate undervault's sprite and tile sheets (stdlib only, deterministic).
 
 The game ships committed PNGs; this tool is how they're (re)authored:
 
