@@ -1,0 +1,191 @@
+{
+  "frameW": 24,
+  "frameH": 32,
+  "anchor": {
+    "x": 0.5,
+    "y": 1
+  },
+  "clips": {
+    "idle": {
+      "row": 0,
+      "frames": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "fps": 4,
+      "loop": true
+    },
+    "walkStep": {
+      "row": 1,
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 33,
+      "loop": false
+    },
+    "runStep": {
+      "row": 2,
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 50,
+      "loop": false
+    },
+    "turn": {
+      "row": 3,
+      "frames": [
+        0,
+        1,
+        2
+      ],
+      "fps": 20,
+      "loop": false
+    },
+    "stopping": {
+      "row": 4,
+      "frames": [
+        0,
+        1
+      ],
+      "fps": 17,
+      "loop": false
+    },
+    "crouchEnter": {
+      "row": 5,
+      "frames": [
+        0,
+        1
+      ],
+      "fps": 17,
+      "loop": false
+    },
+    "crouch": {
+      "row": 6,
+      "frames": [
+        0,
+        1
+      ],
+      "fps": 3,
+      "loop": true
+    },
+    "crouchExit": {
+      "row": 7,
+      "frames": [
+        0,
+        1
+      ],
+      "fps": 17,
+      "loop": false
+    },
+    "roll": {
+      "row": 8,
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4
+      ],
+      "fps": 16,
+      "loop": false
+    },
+    "jumpSquat": {
+      "row": 9,
+      "frames": [
+        0,
+        1
+      ],
+      "fps": 20,
+      "loop": false
+    },
+    "airborne": {
+      "row": 10,
+      "frames": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "fps": 10,
+      "loop": false
+    },
+    "landing": {
+      "row": 11,
+      "frames": [
+        0,
+        1
+      ],
+      "fps": 20,
+      "loop": false
+    },
+    "ledgeHang": {
+      "row": 12,
+      "frames": [
+        0,
+        1
+      ],
+      "fps": 2,
+      "loop": true
+    },
+    "ledgeDrop": {
+      "row": 13,
+      "frames": [
+        0,
+        1,
+        2
+      ],
+      "fps": 10,
+      "loop": false
+    },
+    "ledgeClimb": {
+      "row": 14,
+      "frames": [
+        0,
+        1,
+        2,
+        3
+      ],
+      "fps": 12,
+      "loop": false
+    },
+    "coverEnter": {
+      "row": 15,
+      "frames": [
+        0,
+        1
+      ],
+      "fps": 8,
+      "loop": false
+    },
+    "cover": {
+      "row": 16,
+      "frames": [
+        0,
+        1
+      ],
+      "fps": 2,
+      "loop": true
+    },
+    "coverExit": {
+      "row": 17,
+      "frames": [
+        0,
+        1
+      ],
+      "fps": 8,
+      "loop": false
+    }
+  }
+}

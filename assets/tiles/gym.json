@@ -1,0 +1,17 @@
+{
+  "tileW": 16,
+  "tileH": 16,
+  "tiles": {
+    "floorTop": 0,
+    "floorTop2": 1,
+    "floorFill": 2,
+    "floorFill2": 3,
+    "riser": 4,
+    "overhang": 5,
+    "pillarTop": 6,
+    "pillar": 7,
+    "mural": 8,
+    "mural2": 9,
+    "wallPanel": 10
+  }
+}
