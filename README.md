@@ -19,7 +19,7 @@ python3 -m http.server 8080
 # open http://localhost:8080
 ```
 
-*(Playable prototype lands in Roadmap phase 1.)*
+What's playable now (Phase 0): title screen → a test room with walk/run, a lethal pit, pause (Esc), death → restart, and a debug overlay on backtick. Real movement grammar lands in Phase 1.
 
 ## Docs
 
