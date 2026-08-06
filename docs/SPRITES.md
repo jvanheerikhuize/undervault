@@ -2,9 +2,35 @@
 
 The engine renders any FSM-driven entity from a sprite sheet when one is
 supplied, and falls back to placeholder rectangle art per-state when it
-isn't (see `src/engine/spriteSheet.js`, `src/entities/player.js`). This is
-infrastructure only — no art assets exist in the repo yet. Drop a sheet in
-`assets/sprites/` and it's picked up automatically; nothing else changes.
+isn't (see `src/engine/spriteSheet.js`, `src/entities/player.js`). Drop a
+sheet in `assets/sprites/` and it's picked up automatically; nothing else
+changes.
+
+## Generated art
+
+The committed assets are produced by `tools/genart.py` — a stdlib-only
+Python script (no Pillow, no build step) that rasterizes a small skeleton
+rig into pixel frames and writes the PNGs with its own zlib/struct encoder:
+
+```sh
+python3 tools/genart.py            # rewrites assets/sprites + assets/tiles
+GENART_PREVIEW=1 python3 tools/genart.py   # also writes 4x/6x previews to tools/
+```
+
+It emits:
+
+- `assets/sprites/marek.png` + `marek.json` — the player sheet, one row per
+  FSM state, 24×32 frames, anchored bottom-center, authored facing right.
+  Walk/run cycles follow the classic contact → passing → contact key-pose
+  structure; one-shot clips size their `fps` so the full frame run fits the
+  FSM state's committed duration.
+- `assets/tiles/gym.png` + `gym.json` — a 16×16 tile strip (floor courses,
+  riser, overhang, pillar, wall glyphs) consumed by `src/engine/tileSet.js`
+  and `src/scenes/game.js`.
+
+Hand-authored art can replace any of these at the same paths — the engine
+only cares about the PNG + manifest contract below. Preview PNGs
+(`tools/preview_*.png`) are scratch output and stay untracked.
 
 ## Files
 
