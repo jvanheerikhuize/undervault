@@ -1,70 +1,85 @@
-// Phase 0 test room: a walkable rectangle, a lethal pit, pause, and death → restart.
-// Real movement grammar replaces this in Phase 1 — this scene only proves the
-// loop, input, and scene machine work end to end.
+// "The gym" — Phase 1 movement test room. No hazards, no death: this room
+// exists purely to exercise every verb in the movement grammar so a stranger
+// can walk through it and judge whether the feel is deliberate.
+//
+// Layout, left to right:
+//   0–140   open floor            walk, run, turn-around
+//   140–180 one-tile drop         ledge hang + drop (↓ to commit)
+//   180–260 low corridor          crouch (↓ to enter, walk through)
+//   260–320 pillar alcove         Blackthorne-style cover (Z to enter/exit)
+//   320–384 one-tile climb        ledge climb (↑ to commit)
 
 import { WIDTH, HEIGHT } from '../engine/video.js';
+import { createPlayer } from '../entities/player.js';
 
-const GROUND_Y = 180;
-const WALK_SPEED = 60;
-const RUN_SPEED = 110;
-const PIT = { x: 220, w: 40 };
-const SPAWN_X = 40;
+const UPPER_Y = 180;
+const LOWER_Y = 196;
+const SPAWN = { x: 40, y: UPPER_Y, facing: 1 };
+
+const ROOM = {
+  platforms: [
+    { x0: 0, x1: 140, y: UPPER_Y },
+    { x0: 140, x1: 320, y: LOWER_Y },
+    { x0: 320, x1: WIDTH, y: UPPER_Y },
+  ],
+  crouchZones: [[180, 260]],
+  coverZones: [[280, 316]],
+};
 
 // `shared.scenes` is assigned after the factories run, so read it lazily.
 export function gameScene(shared) {
   const { input } = shared;
-  const player = { x: SPAWN_X, prevX: SPAWN_X, w: 8, h: 20, facing: 1 };
+  let player = createPlayer(SPAWN);
   let paused = false;
-  let falling = 0;
 
   return {
     enter() {
-      player.x = SPAWN_X;
-      player.prevX = SPAWN_X;
-      player.facing = 1;
+      player = createPlayer(SPAWN);
       paused = false;
-      falling = 0;
     },
 
     update(dt) {
       if (input.pressed.pause) paused = !paused;
       if (paused) return;
-
-      player.prevX = player.x;
-
-      if (falling > 0) {
-        falling += dt;
-        if (falling > 0.4) shared.scenes.switchTo('death');
-        return;
-      }
-
-      const speed = input.held.run ? RUN_SPEED : WALK_SPEED;
-      if (input.held.left) { player.x -= speed * dt; player.facing = -1; }
-      if (input.held.right) { player.x += speed * dt; player.facing = 1; }
-      player.x = Math.max(player.w / 2, Math.min(WIDTH - player.w / 2, player.x));
-
-      const overPit = player.x > PIT.x && player.x < PIT.x + PIT.w;
-      if (overPit) falling = 0.001;
+      player.update(dt, input, ROOM);
     },
 
     render(ctx, alpha) {
       ctx.fillStyle = '#0a0d12';
       ctx.fillRect(0, 0, WIDTH, HEIGHT);
 
-      // ground with a pit gap
+      // platform floors and the risers between them
       ctx.fillStyle = '#2a3138';
-      ctx.fillRect(0, GROUND_Y, PIT.x, HEIGHT - GROUND_Y);
-      ctx.fillRect(PIT.x + PIT.w, GROUND_Y, WIDTH - PIT.x - PIT.w, HEIGHT - GROUND_Y);
+      for (const plat of ROOM.platforms) {
+        ctx.fillRect(plat.x0, plat.y, plat.x1 - plat.x0, HEIGHT - plat.y);
+      }
+      for (let i = 1; i < ROOM.platforms.length; i++) {
+        const prev = ROOM.platforms[i - 1];
+        const cur = ROOM.platforms[i];
+        if (prev.y !== cur.y) {
+          const top = Math.min(prev.y, cur.y);
+          const bottom = Math.max(prev.y, cur.y);
+          ctx.fillRect(cur.x0 - 2, top, 4, bottom - top);
+        }
+      }
 
-      // player, render-interpolated between logic steps
-      const x = player.prevX + (player.x - player.prevX) * alpha;
-      const sink = falling > 0 ? Math.min(falling * 160, 40) : 0;
-      ctx.fillStyle = '#c8d3d8';
-      ctx.fillRect(Math.round(x - player.w / 2), GROUND_Y - player.h + sink, player.w, player.h);
+      // crouch corridor overhang
+      ctx.fillStyle = '#1c2126';
+      for (const [x0, x1] of ROOM.crouchZones) {
+        ctx.fillRect(x0, LOWER_Y - 26, x1 - x0, 10);
+      }
+
+      // cover pillar
+      ctx.fillStyle = '#3a4048';
+      for (const [x0, x1] of ROOM.coverZones) {
+        ctx.fillRect(x0, LOWER_Y - 40, x1 - x0, 40);
+      }
+
+      player.render(ctx, alpha);
 
       ctx.fillStyle = '#5a6a72';
       ctx.font = '8px monospace';
-      ctx.fillText('arrows walk · shift runs · mind the gap', 8, 12);
+      ctx.fillText('arrows move · shift runs · down crouch/hang · up jump/climb · Z use/cover · C roll', 8, 12);
 
       if (paused) {
         ctx.fillStyle = 'rgba(0,0,0,0.6)';
