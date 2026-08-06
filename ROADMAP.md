@@ -7,9 +7,9 @@ Phased plan from empty repo to finished browser game. Each phase ends in somethi
 **Goal: a page that boots a game loop.**
 
 - [x] Repo scaffolding: README, LICENSE, roadmap, lore, story, design docs
-- [ ] `index.html` + Canvas bootstrap, fixed-timestep game loop, letterboxed 16:9 virtual resolution
-- [ ] Input layer (keyboard + gamepad), pause, and a debug overlay toggled with backtick (console pattern borrowed from `backrooms`)
-- [ ] Scene/state machine: title → game → death → restart
+- [x] `index.html` + Canvas bootstrap, fixed-timestep game loop, letterboxed 16:9 virtual resolution
+- [x] Input layer (keyboard + gamepad), pause, and a debug overlay toggled with backtick (console pattern borrowed from `backrooms`)
+- [x] Scene/state machine: title → game → death → restart
 
 ## Phase 1 — The Movement Prototype
 
