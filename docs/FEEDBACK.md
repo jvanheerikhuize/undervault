@@ -24,3 +24,12 @@
 
 ## 4. Open Bugs & Polish Items
 - [ ] List any visual bugs or collision issues here.
+
+*Logged from agent playtest, 2026-08-06:*
+
+- [ ] **Office soft-lock:** the crouch zone `[160,240]` overlaps the pit floor boundary at x=200. Idle forces crouch by x-position alone (`player.js` idle case), crouch-walk can't cross a platform-height boundary, and standing is blocked inside the zone — so the office is impassable leftward and the red room unreachable by normal movement. Fix candidates: make `inZone` respect platform height, or shift the zone off the pit.
+- [ ] **Roll clips through geometry:** roll sets its destination as `x + dir*ROLL_DIST` ignoring platform boundaries and walls, then `snapToGround` teleports the player onto whatever platform is at the destination x. This is how the office soft-lock is escapable (rolling through the pit wall) — useful accident, real collision hole.
+- [ ] **`game.js:348`** calls `findPlatform(...).y` without a null guard — crashes if the player is over a gap when it runs.
+- [ ] **Text boxes eat queued input:** while a text box is open, movement inputs are swallowed rather than buffered; dismiss (Z) and movement must be separate presses. Feels sticky during play.
+- [ ] **Gym lever layout:** the lever sits behind the door it opens; fine as a puzzle, reads as a bug on first encounter — worth a visual hint.
+- [ ] **ROADMAP overstatement:** the Phase 3 tick claims "corpses, terminals" interactable types; only text/lever/trigger types exist in code.
