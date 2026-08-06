@@ -6,6 +6,7 @@ import { createDebug } from './engine/debug.js';
 import { titleScene } from './scenes/title.js';
 import { gameScene } from './scenes/game.js';
 import { deathScene } from './scenes/death.js';
+import { interludeScene } from './scenes/interlude.js';
 
 const { ctx } = createVideo('screen');
 const input = createInput();
@@ -15,6 +16,7 @@ const scenes = createScenes({
   title: titleScene(shared),
   game: gameScene(shared),
   death: deathScene(shared),
+  interlude: interludeScene(shared),
 });
 shared.scenes = scenes;
 scenes.switchTo('title');

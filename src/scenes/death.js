@@ -12,7 +12,8 @@ export function deathScene(shared) {
     update(dt) {
       time += dt;
       if (time < RESTART_DELAY) return;
-      if (input.pressed.use || input.pressed.fire || time > 1.2) shared.scenes.switchTo('game');
+      // respawn:true keeps the checkpoint; a fresh title→game start resets it
+      if (input.pressed.use || input.pressed.fire || time > 1.2) shared.scenes.switchTo('game', { respawn: true });
     },
     render(ctx) {
       ctx.fillStyle = '#000';
