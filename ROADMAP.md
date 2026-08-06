@@ -15,12 +15,12 @@ Phased plan from empty repo to finished browser game. Each phase ends in somethi
 
 **Goal: moving the surveyor feels like *Flashback*. This phase is the whole bet — if movement isn't right, nothing after it matters.**
 
-- [ ] Grid-anchored cinematic movement: walk, run, stop-with-momentum, turn-around
-- [ ] Committed animations: no mid-air steering, no animation canceling
-- [ ] Ledge grab / climb up / drop down / careful step-off
-- [ ] Roll, crouch, and the *Blackthorne*-style step-into-background cover
-- [ ] Placeholder rectangle-and-line art with a proper animation state machine underneath
-- [ ] One test room ("the gym") exercising every move
+- [x] Grid-anchored cinematic movement: walk, run, stop-with-momentum, turn-around
+- [x] Committed animations: no mid-air steering, no animation canceling
+- [x] Ledge grab / climb up / drop down / careful step-off
+- [x] Roll, crouch, and the *Blackthorne*-style step-into-background cover
+- [x] Placeholder rectangle-and-line art with a proper animation state machine underneath
+- [x] One test room ("the gym") exercising every move
 - **Exit criterion:** a stranger can play the gym and say the movement feels deliberate, not sluggish
 
 ## Phase 2 — A Dangerous Room
