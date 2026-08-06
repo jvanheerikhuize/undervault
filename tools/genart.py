@@ -251,6 +251,29 @@ def clip_crouch():
     return [frame(lambda c: crouch_pose(c, 26, bob=0.0)),
             frame(lambda c: crouch_pose(c, 26, bob=0.5))]
 
+def clip_crouch_walk():
+    """Low shuffling gait: crouch-depth hips, short reach, arms tucked."""
+    specs = [
+        # (front foot x, back foot x, hip dy)
+        (+2.5, -2.5, 0),
+        (+1.5, -0.5, -0.5),
+        (+0.5, +0.5, -1),
+        (-0.5, +1.5, -0.5),
+        (-2.5, +2.5, 0),
+        (-0.5, +0.5, -0.5),
+    ]
+    frames = []
+    for fx, bx, hdy in specs:
+        def d(c, fx=fx, bx=bx, hdy=hdy):
+            hip, sh, hd = stand(26 + hdy, lean=2.5)
+            draw_pose(c, hip, sh, hd,
+                      back_leg=((CX + fx * 0.5, 28.5 + hdy * 0.5), (CX + fx, FY)),
+                      front_leg=((CX + bx * 0.5, 28.5 + hdy * 0.5), (CX + bx, FY)),
+                      back_arm=((sh[0], sh[1] + 3), (sh[0] - 1, sh[1] + 5)),
+                      front_arm=((sh[0] + 1.5, sh[1] + 3), (sh[0] + 2.5, sh[1] + 5)))
+        frames.append(frame(d))
+    return frames
+
 def clip_crouch_exit():
     return [frame(lambda c: crouch_pose(c, hip_y=24)),
             frame(lambda c: stand_idle_frame(c))]
@@ -440,6 +463,7 @@ CLIPS = [
     ("stopping",    clip_stopping,     17, False),
     ("crouchEnter", clip_crouch_enter, 17, False),
     ("crouch",      clip_crouch,       3,  True),
+    ("crouchWalk",  clip_crouch_walk,  10, True),
     ("crouchExit",  clip_crouch_exit,  17, False),
     ("roll",        clip_roll,         16, False),
     ("jumpSquat",   clip_jump_squat,   20, False),

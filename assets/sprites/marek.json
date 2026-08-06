@@ -80,8 +80,21 @@
       "fps": 3,
       "loop": true
     },
-    "crouchExit": {
+    "crouchWalk": {
       "row": 7,
+      "frames": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5
+      ],
+      "fps": 10,
+      "loop": true
+    },
+    "crouchExit": {
+      "row": 8,
       "frames": [
         0,
         1
@@ -90,7 +103,7 @@
       "loop": false
     },
     "roll": {
-      "row": 8,
+      "row": 9,
       "frames": [
         0,
         1,
@@ -102,7 +115,7 @@
       "loop": false
     },
     "jumpSquat": {
-      "row": 9,
+      "row": 10,
       "frames": [
         0,
         1
@@ -111,7 +124,7 @@
       "loop": false
     },
     "airborne": {
-      "row": 10,
+      "row": 11,
       "frames": [
         0,
         1,
@@ -122,7 +135,7 @@
       "loop": false
     },
     "landing": {
-      "row": 11,
+      "row": 12,
       "frames": [
         0,
         1
@@ -131,7 +144,7 @@
       "loop": false
     },
     "ledgeHang": {
-      "row": 12,
+      "row": 13,
       "frames": [
         0,
         1
@@ -140,7 +153,7 @@
       "loop": true
     },
     "ledgeDrop": {
-      "row": 13,
+      "row": 14,
       "frames": [
         0,
         1,
@@ -150,7 +163,7 @@
       "loop": false
     },
     "ledgeClimb": {
-      "row": 14,
+      "row": 15,
       "frames": [
         0,
         1,
@@ -161,7 +174,7 @@
       "loop": false
     },
     "coverEnter": {
-      "row": 15,
+      "row": 16,
       "frames": [
         0,
         1
@@ -170,7 +183,7 @@
       "loop": false
     },
     "cover": {
-      "row": 16,
+      "row": 17,
       "frames": [
         0,
         1
@@ -179,7 +192,7 @@
       "loop": true
     },
     "coverExit": {
-      "row": 17,
+      "row": 18,
       "frames": [
         0,
         1
