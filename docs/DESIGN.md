@@ -38,7 +38,7 @@ Wardens use the same three verbs. Every firefight is a cover-and-shield geometry
 - Vanilla JS ES modules, Canvas 2D, Web Audio; no build step, no dependencies (`just-in-time` discipline)
 - Fixed timestep (60 Hz logic), render interpolation
 - Rooms authored as JSON: tile geometry, triggers, entity placements; edited by hand first, tiny in-browser editor if it earns itself
-- Sprites as sprite-sheet PNGs with JSON frame maps; placeholder rectangles until Phase 4 art decision
+- Sprites as sprite-sheet PNGs with JSON frame maps (`docs/SPRITES.md`); loader and per-state fallback are live from Phase 1, real art still pending the Phase 4 palette/silhouette decision — placeholder rectangles render for any state without a supplied clip
 - Save = `localStorage` snapshot of story flags + checkpoint id
 - Debug console on backtick (pattern from `backrooms`): room teleport, noclip, trigger inspector
 

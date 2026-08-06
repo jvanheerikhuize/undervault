@@ -20,6 +20,7 @@ Phased plan from empty repo to finished browser game. Each phase ends in somethi
 - [x] Ledge grab / climb up / drop down / careful step-off
 - [x] Roll, crouch, and the *Blackthorne*-style step-into-background cover
 - [x] Placeholder rectangle-and-line art with a proper animation state machine underneath
+- [x] Sprite-sheet rendering pipeline (`src/engine/spriteSheet.js`, `docs/SPRITES.md`): entities render real frames when a sheet is supplied, per-state placeholder fallback otherwise — art itself still waits on the Phase 4 decision
 - [x] One test room ("the gym") exercising every move
 - **Exit criterion:** a stranger can play the gym and say the movement feels deliberate, not sluggish
 
@@ -49,7 +50,7 @@ Phased plan from empty repo to finished browser game. Each phase ends in somethi
 
 - [ ] 10–12 handcrafted rooms of the Undervault's upper tier
 - [ ] Sever companion logic: leads, waits, boosts you to ledges, is scripted — never escort-quest AI
-- [ ] Final placeholder-to-real art pass decision: pick palette + silhouette style per `docs/DESIGN.md`
+- [ ] Final placeholder-to-real art pass: author sheets per `docs/SPRITES.md`, pick palette + silhouette style per `docs/DESIGN.md` (rendering pipeline already in place from Phase 1)
 - [ ] Ambient audio + first music cue (Web Audio, generated or CC0)
 - [ ] Save/continue via `localStorage`
 - **Exit criterion:** Act I playable in one sitting by someone who has never seen the repo
