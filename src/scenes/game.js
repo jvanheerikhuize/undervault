@@ -11,6 +11,21 @@
 
 import { WIDTH, HEIGHT } from '../engine/video.js';
 import { createPlayer } from '../entities/player.js';
+import { loadSpriteSheet } from '../engine/spriteSheet.js';
+
+// No art assets exist yet (see docs/SPRITES.md) — this 404s today and the
+// catch below leaves spriteSheet null, so the player renders placeholder art.
+// Drop marek.png + marek.json in assets/sprites/ and it picks up automatically.
+let marekSheet = null;
+let marekSheetPromise = null;
+function loadMarekSheet() {
+  if (!marekSheetPromise) {
+    marekSheetPromise = loadSpriteSheet('assets/sprites/marek.png', 'assets/sprites/marek.json')
+      .then((sheet) => { marekSheet = sheet; })
+      .catch(() => { marekSheet = null; });
+  }
+  return marekSheetPromise;
+}
 
 const UPPER_Y = 180;
 const LOWER_Y = 196;
@@ -29,12 +44,13 @@ const ROOM = {
 // `shared.scenes` is assigned after the factories run, so read it lazily.
 export function gameScene(shared) {
   const { input } = shared;
-  let player = createPlayer(SPAWN);
+  loadMarekSheet();
+  let player = createPlayer(SPAWN, () => marekSheet);
   let paused = false;
 
   return {
     enter() {
-      player = createPlayer(SPAWN);
+      player = createPlayer(SPAWN, () => marekSheet);
       paused = false;
     },
 

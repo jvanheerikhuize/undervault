@@ -4,6 +4,13 @@
 //
 // Room contract: { platforms: [{x0,x1,y}], crouchZones: [[x0,x1]], coverZones: [[x0,x1]] }
 // Platforms are contiguous in x; a y-change at a shared edge is a ledge boundary.
+//
+// Sprite contract: createPlayer's optional second argument is a sheet loaded
+// via engine/spriteSheet.js (see docs/SPRITES.md). States without a matching
+// clip fall back to the placeholder rectangle art below, so a partial sheet
+// (e.g. only 'idle' and 'walkStep' drawn so far) still renders cleanly.
+
+import { drawSprite } from '../engine/spriteSheet.js';
 
 export const TILE = 16;
 export const HALF = TILE / 2;
@@ -42,7 +49,12 @@ function inZone(zones, x) {
   return zones.some(([x0, x1]) => x >= x0 && x <= x1);
 }
 
-export function createPlayer(spawn) {
+// `sheetSource` may be a sheet object (from loadSpriteSheet), null, or a
+// zero-arg function returning either — the function form lets callers start
+// an async sheet load before the player exists and have it pick up the sheet
+// the moment it resolves, without recreating the player.
+export function createPlayer(spawn, sheetSource = null) {
+  const resolveSheet = () => (typeof sheetSource === 'function' ? sheetSource() : sheetSource);
   const p = {
     x: spawn.x,
     y: spawn.y,
@@ -53,6 +65,7 @@ export function createPlayer(spawn) {
     h: 20,
     state: 'idle',
     timer: 0,
+    stateTime: 0,
     // per-state scratch: motion start/end points, flags
     from: { x: spawn.x, y: spawn.y },
     to: { x: spawn.x, y: spawn.y },
@@ -62,6 +75,7 @@ export function createPlayer(spawn) {
   function enter(state, duration = 0) {
     p.state = state;
     p.timer = duration;
+    p.stateTime = 0;
   }
 
   function snapToGround(room) {
@@ -133,6 +147,7 @@ export function createPlayer(spawn) {
   function update(dt, input, room) {
     p.prevX = p.x;
     p.prevY = p.y;
+    p.stateTime += dt;
 
     const dir = input.held.left ? -1 : input.held.right ? 1 : 0;
     const run = !!input.held.run;
@@ -319,16 +334,24 @@ export function createPlayer(spawn) {
       };
     },
     render(ctx, alpha) {
-      renderPlayer(ctx, p, alpha);
+      renderPlayer(ctx, p, alpha, resolveSheet());
     },
   };
 }
 
-function renderPlayer(ctx, p, alpha) {
+function renderPlayer(ctx, p, alpha, spriteSheet) {
   const x = Math.round(p.prevX + (p.x - p.prevX) * alpha);
   const y = Math.round(p.prevY + (p.y - p.prevY) * alpha);
   const inBackground = p.state === 'coverEnter' || p.state === 'cover' || p.state === 'coverExit';
   const crouched = p.state.startsWith('crouch') || p.state === 'roll';
+
+  if (spriteSheet) {
+    ctx.save();
+    ctx.globalAlpha = inBackground ? 0.55 : 1;
+    const drew = drawSprite(ctx, spriteSheet, p.state, p.stateTime, x, y, p.facing);
+    ctx.restore();
+    if (drew) return;
+  }
 
   ctx.save();
   ctx.globalAlpha = inBackground ? 0.55 : 1;
