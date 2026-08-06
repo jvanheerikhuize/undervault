@@ -43,6 +43,12 @@ const LEDGE_HANG_ATTACH_TIME = 0.15;
 const LEDGE_CLIMB_TIME = 0.35;
 const LEDGE_DROP_TIME = 0.3;
 
+// Fall tolerance, Flashback rules: a controlled hang-drop lowers you a body
+// length first, so it survives one tile more than landing from a raw jump.
+// Anything past these on touchdown is instant death.
+const SAFE_DROP_HANG = TILE * 3;
+const SAFE_DROP_JUMP = TILE * 2;
+
 const COVER_ENTER_TIME = 0.25;
 const COVER_EXIT_TIME = 0.25;
 
@@ -297,7 +303,8 @@ export function createPlayer(spawn, sheetSource = null) {
         p.y = p.from.y + (p.to.y - p.from.y) * t - Math.sin(t * Math.PI) * TILE;
         if (p.timer <= 0) {
           p.x = p.to.x; p.y = p.to.y;
-          enter('landing', LANDING_TIME);
+          if (p.to.y - p.from.y > SAFE_DROP_JUMP) enter('dead');
+          else enter('landing', LANDING_TIME);
         }
         break;
       }
@@ -327,7 +334,11 @@ export function createPlayer(spawn, sheetSource = null) {
         const t = Math.min(1, 1 - p.timer / LEDGE_DROP_TIME);
         p.x = p.from.x + (p.to.x - p.from.x) * t;
         p.y = p.from.y + (p.to.y - p.from.y) * t;
-        if (p.timer <= 0) { p.x = p.to.x; p.y = p.to.y; enter('idle'); }
+        if (p.timer <= 0) {
+          p.x = p.to.x; p.y = p.to.y;
+          if (p.to.y - p.from.y > SAFE_DROP_HANG) enter('dead');
+          else enter('idle');
+        }
         break;
       }
       case 'ledgeClimb': {
@@ -362,6 +373,11 @@ export function createPlayer(spawn, sheetSource = null) {
         break;
       }
 
+      // Terminal: no input revives him. The scene watches stateTime and cuts
+      // to the death card after a beat.
+      case 'dead':
+        break;
+
       default:
         enter('idle');
     }
@@ -371,10 +387,23 @@ export function createPlayer(spawn, sheetSource = null) {
     get x() { return p.x; },
     get y() { return p.y; },
     get state() { return p.state; },
+    get stateTime() { return p.stateTime; },
     get facing() { return p.facing; },
     w: p.w,
     h: p.h,
     update(dt, input, room) { update(dt, input, room); },
+    // Hazards call this; landing rules above call enter('dead') themselves.
+    kill() {
+      if (p.state !== 'dead') enter('dead');
+    },
+    // Teleport for room transitions: clears motion scratch so nothing
+    // interpolates across the flip.
+    place(pos) {
+      p.x = p.prevX = p.from.x = p.to.x = pos.x;
+      p.y = p.prevY = p.from.y = p.to.y = pos.y;
+      if (pos.facing) p.facing = pos.facing;
+      enter('idle');
+    },
     interpolated(alpha) {
       return {
         x: p.prevX + (p.x - p.prevX) * alpha,
@@ -404,6 +433,13 @@ function renderPlayer(ctx, p, alpha, spriteSheet) {
   ctx.save();
   ctx.globalAlpha = inBackground ? 0.55 : 1;
   ctx.fillStyle = '#c8d3d8';
+
+  if (p.state === 'dead') {
+    // fallen flat along the ground
+    ctx.fillRect(x - p.h / 2, y - 4, p.h, 4);
+    ctx.restore();
+    return;
+  }
 
   const bodyH = crouched ? p.h * 0.6 : p.h;
   const bodyY = y - bodyH;

@@ -28,11 +28,11 @@ Phased plan from empty repo to finished browser game. Each phase ends in somethi
 
 **Goal: the *Another World* loop — die, learn, retry — in one handcrafted screen.**
 
-- [ ] Instant-death hazards (fall distance, crusher, the Lamplight beast)
-- [ ] Checkpoint + instant restart (< 500 ms from death to control)
-- [ ] Room-by-room camera (flip-screen, no scrolling — every screen composed like a frame)
-- [ ] Trigger system for scripted set pieces (collapse, chase, ambush)
-- [ ] First cinematic interlude: caught by the machine, pulled below (wordless)
+- [x] Instant-death hazards (fall distance, crusher — the Lamplight beast waits for Phase 3's enemy framework)
+- [x] Checkpoint + instant restart (< 500 ms from death to control)
+- [x] Room-by-room camera (flip-screen, no scrolling — every screen composed like a frame)
+- [x] Trigger system for scripted set pieces (collapse, chase, ambush)
+- [x] First cinematic interlude: caught by the machine, pulled below (wordless)
 
 ## Phase 3 — Verbs and Violence
 
