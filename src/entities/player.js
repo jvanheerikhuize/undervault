@@ -100,6 +100,19 @@ export function createPlayer(spawn, sheetSource = null) {
     const dist = run ? RUN_STEP_DIST : WALK_STEP_DIST;
     const nextX = p.x + dir * dist;
     const clampedNextX = Math.max(0, Math.min(3840, nextX));
+    
+    if (room.doors) {
+      for (const d of room.doors) {
+        if (d.state !== 'open') {
+          if ((dir > 0 && p.x <= d.x && clampedNextX > d.x) ||
+              (dir < 0 && p.x >= d.x && clampedNextX < d.x)) {
+            enter('idle');
+            return;
+          }
+        }
+      }
+    }
+
     const targetPlat = findPlatform(room.platforms, clampedNextX);
 
     if (targetPlat && targetPlat.y === plat.y) {
@@ -158,7 +171,19 @@ export function createPlayer(spawn, sheetSource = null) {
   function startJump(room, dir, running) {
     const dist = running ? RUN_JUMP_DIST : STAND_JUMP_DIST;
     p.from.x = p.x; p.from.y = p.y;
-    const targetX = p.x + dir * dist;
+    let targetX = p.x + dir * dist;
+    
+    if (room.doors) {
+      for (const d of room.doors) {
+        if (d.state !== 'open') {
+          if ((dir > 0 && p.x <= d.x && targetX > d.x) ||
+              (dir < 0 && p.x >= d.x && targetX < d.x)) {
+            targetX = d.x + (dir < 0 ? 4 : -4); // Hit the door and fall
+          }
+        }
+      }
+    }
+
     const plat = findPlatform(room.platforms, targetX) ?? findPlatform(room.platforms, p.x);
     p.to.x = targetX;
     p.to.y = plat.y;
@@ -194,6 +219,12 @@ export function createPlayer(spawn, sheetSource = null) {
 
         if (input.pressed.roll) { startRoll(dir || p.facing); break; }
         if (inCover && input.pressed.use) { enter('coverEnter', COVER_ENTER_TIME); break; }
+        const interactable = room.interactables?.find((i) => Math.abs(p.x - i.x) <= TILE);
+        if (interactable && input.pressed.use) {
+          enter('interact', 0.5);
+          p.interacted = interactable;
+          break;
+        }
         if (input.pressed.down && ahead && ahead.y > plat.y) {
           startLedgeHang(ahead, p.facing, edgeX);
           break;
@@ -227,6 +258,7 @@ export function createPlayer(spawn, sheetSource = null) {
 
       case 'walkStep':
       case 'runStep': {
+        if (input.pressed.up) p.pendingJump = true;
         p.timer -= dt;
         const total = p.state === 'runStep' ? RUN_STEP_TIME : WALK_STEP_TIME;
         const t = Math.min(1, 1 - p.timer / total);
@@ -234,6 +266,11 @@ export function createPlayer(spawn, sheetSource = null) {
         p.y = p.from.y + (p.to.y - p.from.y) * t;
         if (p.timer <= 0) {
           p.x = p.to.x; p.y = p.to.y;
+          if (p.pendingJump || input.held.up) {
+            p.pendingJump = false;
+            startJump(room, p.facing, p.state === 'runStep');
+            break;
+          }
           const nextDir = input.held.left ? -1 : input.held.right ? 1 : 0;
           if (nextDir === p.facing) {
             tryStep(room, input, nextDir, !!input.held.run);
@@ -247,6 +284,15 @@ export function createPlayer(spawn, sheetSource = null) {
       case 'crouchEnter': {
         p.timer -= dt;
         if (p.timer <= 0) enter('crouch');
+        break;
+      }
+
+      case 'interact': {
+        p.timer -= dt;
+        if (p.timer <= 0) {
+          p.interacted = null;
+          enter('idle');
+        }
         break;
       }
       case 'crouch':
@@ -389,6 +435,8 @@ export function createPlayer(spawn, sheetSource = null) {
     get state() { return p.state; },
     get stateTime() { return p.stateTime; },
     get facing() { return p.facing; },
+    get interacted() { return p.interacted; },
+    set interacted(v) { p.interacted = v; },
     w: p.w,
     h: p.h,
     update(dt, input, room) { update(dt, input, room); },

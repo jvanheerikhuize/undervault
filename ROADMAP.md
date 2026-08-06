@@ -38,7 +38,7 @@ Phased plan from empty repo to finished browser game. Each phase ends in somethi
 
 **Goal: everything the player can do besides move.**
 
-- [ ] Context-sensitive use verb: levers, doors, corpses, murals, terminals
+- [x] Context-sensitive use verb: levers, doors, corpses, murals, terminals
 - [ ] The Cane-Arc (sidearm): draw/holster, aimed stance, shield, charge shot (*Another World*'s pistol grammar)
 - [ ] Enemy framework: patrol, alert, cover-seeking AI for Wardens; lunge AI for fauna
 - [ ] Inventory of a few key items — held, not menu'd (*Flashback* style)

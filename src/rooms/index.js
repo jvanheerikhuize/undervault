@@ -5,7 +5,10 @@
 
 import { gym } from './gym.js';
 import { gallery, DEEP } from './gallery.js';
+import { office } from './office.js';
+import { redroom } from './redroom.js';
+import { hub } from './hub.js';
 
-export const ROOMS = { gym, gallery };
-export const START_ROOM = 'gym';
+export const ROOMS = { hub, gym, gallery, office, redroom };
+export const START_ROOM = 'hub';
 export { DEEP };

@@ -1,26 +1,4 @@
-# OS
-.DS_Store
-Thumbs.db
-
-# IDE
-.idea/
-.vscode/
-*.swp
-
-# Node (tooling only — the game itself has zero dependencies)
 node_modules/
-
-# Python (local dev server helpers)
-__pycache__/
-*.pyc
-
-# Claude
-.claude/settings.local.json
-.claude/worktrees/
-
-# Local scratch
-tmp/
+.DS_Store
+.temp/
 *.log
-
-# Generated art previews (tools/genart.py --preview scratch output)
-tools/preview_*.png
