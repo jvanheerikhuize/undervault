@@ -26,15 +26,16 @@ function loadMarekSheet() {
   return marekSheetPromise;
 }
 
-let gymTiles = null;
-let gymTilesPromise = null;
-function loadGymTiles() {
-  if (!gymTilesPromise) {
-    gymTilesPromise = loadTileSet('assets/tiles/gym.png', 'assets/tiles/gym.json')
-      .then((set) => { gymTiles = set; })
-      .catch(() => { gymTiles = null; });
+const TILES = {};
+const TILE_PROMISES = {};
+
+function loadTileSetByName(name) {
+  if (!TILE_PROMISES[name]) {
+    TILE_PROMISES[name] = loadTileSet(`assets/tiles/${name}.png`, `assets/tiles/${name}.json`)
+      .then((set) => { TILES[name] = set; })
+      .catch(() => { TILES[name] = null; });
   }
-  return gymTilesPromise;
+  return TILE_PROMISES[name];
 }
 
 const TILE = 16;
@@ -57,6 +58,8 @@ function contextPrompt(room, player) {
   if (s === 'ledgeHang') return '↓ drop · ↑ back up';
   if (s === 'cover') return 'Z leave cover';
   if (s !== 'idle' && s !== 'stopping') return null;
+  const interactable = room.interactables?.find(i => Math.abs(player.x - i.x) <= TILE);
+  if (interactable) return `Z ${interactable.verb}`;
   if (inZone(room.coverZones, player.x)) return 'Z take cover';
   const plat = findPlatform(room, player.x);
   if (plat) {
@@ -198,7 +201,9 @@ function renderCrusher(ctx, c, t) {
 export function gameScene(shared) {
   const { input } = shared;
   loadMarekSheet();
-  loadGymTiles();
+  loadTileSetByName('gym');
+  loadTileSetByName('office');
+  loadTileSetByName('redroom');
 
   const startSpawn = () => ({ roomId: START_ROOM, ...ROOMS[START_ROOM].spawn });
   let checkpoint = startSpawn();
@@ -207,9 +212,12 @@ export function gameScene(shared) {
   let paused = false;
   let time = 0;
   let shake = 0;
+  let activeMessage = null;
+  let activeMessageTimer = 0;
 
   function loadRoom(id) {
     room = structuredClone(ROOMS[id]);
+    loadTileSetByName(room.tileset || 'gym');
     time = 0; // crusher phase restarts with the room: every retry reads the same
   }
 
@@ -247,6 +255,10 @@ export function gameScene(shared) {
       if (paused) return;
       time += dt;
       shake = Math.max(0, shake - dt);
+      if (activeMessageTimer > 0) {
+        activeMessageTimer -= dt;
+        if (activeMessageTimer <= 0) activeMessage = null;
+      }
       player.update(dt, input, room);
 
       const alive = player.state !== 'dead';
@@ -280,6 +292,28 @@ export function gameScene(shared) {
             player.kill();
           }
         }
+        if (player.y >= DEEP) {
+          player.kill();
+        }
+        if (player.interacted) {
+          if (player.interacted.type === 'text') {
+            activeMessage = player.interacted.text;
+            activeMessageTimer = 3.0;
+          } else if (player.interacted.type === 'trigger') {
+            fire(player.interacted);
+          } else if (player.interacted.type === 'lever') {
+            const lever = player.interacted;
+            lever.state = lever.state === 'on' ? 'off' : 'on';
+            if (lever.targetId && room.doors) {
+              const door = room.doors.find(d => d.id === lever.targetId);
+              if (door) {
+                door.state = lever.state === 'on' ? 'open' : 'closed';
+              }
+            }
+            shake = 0.2;
+          }
+          player.interacted = null;
+        }
       }
 
       // hold on the corpse for a beat, then cut to the death card
@@ -300,11 +334,40 @@ export function gameScene(shared) {
         );
       }
 
-      if (gymTiles) renderRoomTiles(ctx, gymTiles, room);
+      const tiles = TILES[room.tileset || 'gym'];
+      if (tiles) renderRoomTiles(ctx, tiles, room);
       else renderRoomFlat(ctx, room);
 
       renderCheckpoints(ctx, room);
       for (const c of room.crushers) renderCrusher(ctx, c, time);
+
+      // doors
+      if (room.doors) {
+        for (const d of room.doors) {
+          if (d.state !== 'open') {
+            const y = d.y || findPlatform(room, d.x).y;
+            ctx.fillStyle = '#8bb5b5';
+            ctx.fillRect(d.x - 2, y - 48, 4, 48);
+          }
+        }
+      }
+
+      // levers
+      if (room.interactables) {
+        for (const i of room.interactables) {
+          if (i.type === 'lever') {
+            const y = i.y || findPlatform(room, i.x).y;
+            ctx.fillStyle = '#5a6a72';
+            ctx.fillRect(i.x - 4, y - 8, 8, 8);
+            ctx.strokeStyle = i.state === 'on' ? '#8bb5b5' : '#c85a5a';
+            ctx.beginPath();
+            ctx.moveTo(i.x, y - 4);
+            ctx.lineTo(i.state === 'on' ? i.x + 6 : i.x - 6, y - 14);
+            ctx.lineWidth = 2;
+            ctx.stroke();
+          }
+        }
+      }
 
       player.render(ctx, alpha);
       ctx.restore();
@@ -320,6 +383,16 @@ export function gameScene(shared) {
         ctx.fillStyle = '#9fb4be';
         ctx.textAlign = 'center';
         ctx.fillText(prompt, px, Math.round(pos.y) - 34);
+        ctx.textAlign = 'left';
+      }
+
+      if (activeMessage) {
+        ctx.fillStyle = 'rgba(10, 13, 18, 0.8)';
+        ctx.fillRect(0, HEIGHT - 36, WIDTH, 36);
+        ctx.fillStyle = '#fff';
+        ctx.textAlign = 'center';
+        ctx.font = '10px monospace';
+        ctx.fillText(activeMessage, WIDTH / 2, HEIGHT - 14);
         ctx.textAlign = 'left';
       }
 

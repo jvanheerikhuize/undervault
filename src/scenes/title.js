@@ -19,7 +19,7 @@ export function titleScene(shared) {
       ctx.font = '24px monospace';
       ctx.textAlign = 'center';
       ctx.textBaseline = 'middle';
-      ctx.fillText('E I D O L O N', WIDTH / 2, HEIGHT / 2 - 16);
+      ctx.fillText('U N D E R V A U L T', WIDTH / 2, HEIGHT / 2 - 16);
 
       if (Math.floor(time * 1.5) % 2 === 0) {
         ctx.fillStyle = '#5a6a72';

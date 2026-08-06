@@ -17,7 +17,7 @@ const LOWER_Y = 196;
 
 export const gym = {
   id: 'gym',
-  spawn: { x: 40, y: UPPER_Y, facing: 1 },
+  spawn: { x: 60, y: UPPER_Y, facing: 1 },
   platforms: [
     { x0: 0, x1: 140, y: UPPER_Y },
     { x0: 140, x1: 320, y: LOWER_Y },
@@ -34,5 +34,14 @@ export const gym = {
     { x: 208, y: LOWER_Y - 64, tile: 'mural2' },
     { x: 344, y: UPPER_Y - 48, tile: 'mural' },
   ],
-  exits: { right: 'gallery' },
+  doors: [
+    { id: 'door1', x: 144, state: 'closed' },
+  ],
+  interactables: [
+    { x: 64, verb: 'read', type: 'text', text: 'AN ANCIENT INSCRIPTION. IT HUMS.' },
+    { x: 104, verb: 'pull', type: 'lever', state: 'off', targetId: 'door1' },
+    { x: 344, verb: 'inspect', type: 'text', text: 'A DEAD TERMINAL. NO POWER.' },
+  ],
+  exits: { left: 'office', right: 'hub' },
 };
+

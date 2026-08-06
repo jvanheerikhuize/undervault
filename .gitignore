@@ -20,6 +20,7 @@ __pycache__/
 
 # Local scratch
 tmp/
+.temp/
 *.log
 
 # Generated art previews (tools/genart.py --preview scratch output)

@@ -47,5 +47,10 @@ export const gallery = {
     { x: 216, y: FLOOR_Y - 56, tile: 'mural' },
     { x: 312, y: LOW_Y - 56, tile: 'mural2' },
   ],
-  exits: { left: 'gym' },
+  interactables: [
+    { x: 48, verb: 'inspect', type: 'text', text: 'PANEL DEAD. THE STAMPER CYCLES BLINDLY.' },
+    { x: 216, verb: 'read', type: 'text', text: 'W: WARNING. STRUCTURAL COLLAPSE IMMINENT.' },
+    { x: 312, verb: 'inspect', type: 'text', text: 'THE MACHINE AWAITS.' },
+  ],
+  exits: { left: 'hub' },
 };

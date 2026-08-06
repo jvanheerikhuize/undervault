@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate eidolon's sprite and tile sheets (stdlib only, deterministic).
+"""Generate undervault's sprite and tile sheets (stdlib only, deterministic).
 
 The game ships committed PNGs; this tool is how they're (re)authored:
 
@@ -453,6 +453,19 @@ def clip_cover_exit():
                   back_arm=ba, front_arm=fa)
     return [frame(lambda c: cover_pose(c)), frame(half)]
 
+def clip_dead():
+    def dead(c):
+        # Flattened on the ground.
+        draw_pose(c, 
+            (CX, FY - 1),  # hip very low
+            (CX - 4, FY - 2),  # shoulder on the floor
+            (CX - 7, FY - 1),  # head on the floor
+            back_leg=((CX - 1, FY - 1), (CX + 3, FY)),
+            front_leg=((CX, FY - 1.5), (CX + 5, FY)),
+            back_arm=((CX - 4, FY - 2), (CX, FY)),
+            front_arm=((CX - 3, FY - 1), (CX + 1, FY)))
+    return [frame(dead)]
+
 # clip name -> (frames, fps, loop). fps values are sized so one-shot clips
 # play their full frame run inside the FSM state's duration (player.js).
 CLIPS = [
@@ -475,6 +488,7 @@ CLIPS = [
     ("coverEnter",  clip_cover_enter,  8,  False),
     ("cover",       clip_cover,        2,  True),
     ("coverExit",   clip_cover_exit,   8,  False),
+    ("dead",        clip_dead,         1,  False),
 ]
 
 def build_marek():
@@ -519,6 +533,10 @@ PILLAR_DK = (44, 50, 57, 255)
 PILLAR_LT = (78, 86, 95, 255)
 WALL = (16, 20, 25, 255)
 GLYPH = (40, 50, 60, 255)
+
+def set_palette(p):
+    global ROCK, ROCK_DK, ROCK_LT, EDGE, SLAB, SLAB_LT, PILLAR, PILLAR_DK, PILLAR_LT, WALL, GLYPH
+    ROCK, ROCK_DK, ROCK_LT, EDGE, SLAB, SLAB_LT, PILLAR, PILLAR_DK, PILLAR_LT, WALL, GLYPH = p
 
 def speck(x, y, salt=0):
     h = (x * 73856093) ^ (y * 19349663) ^ (salt * 83492791)
@@ -612,19 +630,38 @@ TILES = [
     ("wallPanel", tile_wall_panel),
 ]
 
-def build_tiles():
+def build_tiles(name, palette):
+    set_palette(palette)
     sheet = Canvas(len(TILES) * TILE, TILE)
     names = {}
-    for i, (name, fn) in enumerate(TILES):
+    for i, (tile_name, fn) in enumerate(TILES):
         t = Canvas(TILE, TILE)
         fn(t)
         sheet.blit(t, i * TILE, 0)
-        names[name] = i
-    write_png(os.path.join(ROOT, "assets/tiles/gym.png"), sheet.w, sheet.h, sheet.px)
-    with open(os.path.join(ROOT, "assets/tiles/gym.json"), "w") as f:
+        names[tile_name] = i
+    write_png(os.path.join(ROOT, f"assets/tiles/{name}.png"), sheet.w, sheet.h, sheet.px)
+    with open(os.path.join(ROOT, f"assets/tiles/{name}.json"), "w") as f:
         json.dump({"tileW": TILE, "tileH": TILE, "tiles": names}, f, indent=2)
         f.write("\n")
     return sheet
+
+PALETTES = {
+    "gym": (
+        (30, 36, 42, 255), (24, 29, 34, 255), (42, 49, 56, 255), (74, 86, 95, 255),
+        (28, 33, 38, 255), (52, 62, 70, 255), (58, 64, 72, 255), (44, 50, 57, 255),
+        (78, 86, 95, 255), (16, 20, 25, 255), (40, 50, 60, 255)
+    ),
+    "redroom": (
+        (120, 20, 20, 255), (80, 10, 10, 255), (200, 200, 200, 255), (255, 255, 255, 255),
+        (10, 10, 10, 255), (30, 30, 30, 255), (100, 0, 0, 255), (50, 0, 0, 255),
+        (150, 0, 0, 255), (0, 0, 0, 255), (255, 255, 255, 255)
+    ),
+    "office": (
+        (200, 190, 140, 255), (170, 160, 110, 255), (230, 220, 170, 255), (80, 60, 40, 255),
+        (240, 245, 240, 255), (200, 255, 200, 255), (120, 160, 140, 255), (90, 130, 110, 255),
+        (150, 190, 170, 255), (250, 250, 230, 255), (150, 255, 150, 255)
+    )
+}
 
 # ------------------------------------------------------------------- preview
 
@@ -638,14 +675,18 @@ def upscale(canvas, factor, bg=(24, 26, 30, 255)):
 
 def main():
     marek = build_marek()
-    tiles = build_tiles()
+    
+    tiles_sheets = {}
+    for t_name, t_pal in PALETTES.items():
+        tiles_sheets[t_name] = build_tiles(t_name, t_pal)
+        
     if os.environ.get("GENART_PREVIEW"):
         pv = upscale(marek, 4)
         write_png(os.path.join(ROOT, "tools/preview_marek.png"), pv.w, pv.h, pv.px)
-        pt = upscale(tiles, 6)
+        pt = upscale(tiles_sheets["gym"], 6)
         write_png(os.path.join(ROOT, "tools/preview_tiles.png"), pt.w, pt.h, pt.px)
         print("previews written to tools/preview_*.png")
-    print("wrote assets/sprites/marek.{png,json} and assets/tiles/gym.{png,json}")
+    print("wrote assets/sprites/marek.{png,json} and assets/tiles/*.{png,json}")
 
 if __name__ == "__main__":
     main()
