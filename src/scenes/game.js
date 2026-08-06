@@ -4,10 +4,10 @@
 //
 // Layout, left to right:
 //   0–140   open floor            walk, run, turn-around
-//   140–180 one-tile drop         ledge hang + drop (↓ to commit)
+//   140–180 one-tile drop         ledge hang + drop (walk off, or ↓ at edge)
 //   180–260 low corridor          crouch (↓ to enter, walk through)
 //   260–320 pillar alcove         Blackthorne-style cover (Z to enter/exit)
-//   320–384 one-tile climb        ledge climb (↑ to commit)
+//   320–384 one-tile climb        ledge climb (walk into it, or ↑ at edge)
 
 import { WIDTH, HEIGHT } from '../engine/video.js';
 import { createPlayer } from '../entities/player.js';
@@ -39,6 +39,7 @@ function loadGymTiles() {
   return gymTilesPromise;
 }
 
+const TILE = 16;
 const UPPER_Y = 180;
 const LOWER_Y = 196;
 const SPAWN = { x: 40, y: UPPER_Y, facing: 1 };
@@ -52,6 +53,39 @@ const ROOM = {
   crouchZones: [[180, 260]],
   coverZones: [[280, 316]],
 };
+
+function findPlatform(x) {
+  return ROOM.platforms.find((p) => x >= p.x0 && x <= p.x1) ?? null;
+}
+
+function inZone(zones, x) {
+  return zones.some(([x0, x1]) => x >= x0 && x <= x1);
+}
+
+// One short verb hint tied to what the player could actually do right here.
+// The static header lists only the always-true keys; everything situational
+// surfaces in-world, next to the player.
+function contextPrompt(player) {
+  const s = player.state;
+  if (s === 'ledgeHang') return '↓ drop · ↑ back up';
+  if (s === 'cover') return 'Z leave cover';
+  if (s !== 'idle' && s !== 'stopping') return null;
+  if (inZone(ROOM.coverZones, player.x)) return 'Z take cover';
+  const plat = findPlatform(player.x);
+  if (plat) {
+    const edgeX = player.facing > 0 ? plat.x1 : plat.x0;
+    if (Math.abs(player.x - edgeX) <= TILE) {
+      const ahead = findPlatform(edgeX + player.facing);
+      if (ahead && ahead.y < plat.y) return '↑ climb';
+      if (ahead && ahead.y > plat.y) return '↓ hang';
+    }
+  }
+  const nearCrouch = ROOM.crouchZones.some(
+    ([x0, x1]) => player.x >= x0 - TILE * 2 && player.x <= x1 + TILE * 2,
+  );
+  if (nearCrouch) return '↓ crouch';
+  return null;
+}
 
 // Faint wall glyphs behind the play space — set dressing, no collision.
 const MURALS = [
@@ -157,7 +191,17 @@ export function gameScene(shared) {
 
       ctx.fillStyle = '#5a6a72';
       ctx.font = '8px monospace';
-      ctx.fillText('arrows move · shift runs · down crouch/hang · up jump/climb · Z use/cover · C roll', 8, 12);
+      ctx.fillText('←→ move · ⇧ run · C roll', 8, 12);
+
+      const prompt = contextPrompt(player);
+      if (prompt) {
+        const pos = player.interpolated(alpha);
+        const px = Math.max(28, Math.min(WIDTH - 28, Math.round(pos.x)));
+        ctx.fillStyle = '#9fb4be';
+        ctx.textAlign = 'center';
+        ctx.fillText(prompt, px, Math.round(pos.y) - 34);
+        ctx.textAlign = 'left';
+      }
 
       if (paused) {
         ctx.fillStyle = 'rgba(0,0,0,0.6)';

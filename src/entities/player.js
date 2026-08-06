@@ -2,6 +2,11 @@
 // to completion. Positions live on a half-tile grid; only step/roll/ledge/jump
 // motions interpolate between grid points, everything else is a held pose.
 //
+// Input grammar is contextual rather than period-accurate: walking into a rise
+// climbs it and walking into a drop hangs from the lip (movement is king);
+// Up means climb when a climb is available and jump otherwise; Down means hang
+// at a drop edge and crouch elsewhere.
+//
 // Room contract: { platforms: [{x0,x1,y}], crouchZones: [[x0,x1]], coverZones: [[x0,x1]] }
 // Platforms are contiguous in x; a y-change at a shared edge is a ledge boundary.
 //
@@ -99,32 +104,42 @@ export function createPlayer(spawn, sheetSource = null) {
       return;
     }
 
-    // Crossing a ledge boundary: stop exactly at the edge and wait for a
-    // deliberate up/down commitment rather than sliding into the gap.
+    // Ledge boundary ahead. Movement is king: walking into a rise climbs it,
+    // walking into a drop hangs from the lip (running clears it in stride) —
+    // no modifier key required.
     const edgeX = dir > 0 ? plat.x1 : plat.x0;
     if (Math.abs(p.x - edgeX) < 0.5) {
       const beyond = findPlatform(room.platforms, edgeX + dir * 1);
-      if (beyond && beyond.y > plat.y && input.held.down) {
-        p.from.x = p.x; p.from.y = p.y;
-        p.to.x = edgeX; p.to.y = plat.y;
-        p.ledgeTarget = beyond;
-        p.ledgeDir = dir;
-        enter('ledgeHang', LEDGE_HANG_ATTACH_TIME);
+      if (beyond && beyond.y < plat.y) {
+        startLedgeClimb(beyond, dir, edgeX);
         return;
       }
-      if (beyond && beyond.y < plat.y && input.held.up) {
-        p.from.x = p.x; p.from.y = p.y;
-        p.to.x = edgeX + dir * WALK_STEP_DIST * 2;
-        p.to.y = beyond.y;
-        enter('ledgeClimb', LEDGE_CLIMB_TIME);
+      if (beyond && beyond.y > plat.y) {
+        if (run) { startJump(room, dir, true); return; }
+        startLedgeHang(beyond, dir, edgeX);
         return;
       }
-      // careful step-off: no commitment offered, hold position at the edge
       enter('idle');
       return;
     }
     p.x = edgeX;
     enter('idle');
+  }
+
+  function startLedgeClimb(beyond, dir, edgeX = p.x) {
+    p.from.x = p.x; p.from.y = p.y;
+    p.to.x = edgeX + dir * WALK_STEP_DIST * 2;
+    p.to.y = beyond.y;
+    enter('ledgeClimb', LEDGE_CLIMB_TIME);
+  }
+
+  function startLedgeHang(beyond, dir, edgeX = p.x) {
+    p.x = edgeX;
+    p.from.x = edgeX; p.from.y = p.y;
+    p.to.x = edgeX; p.to.y = p.y;
+    p.ledgeTarget = beyond;
+    p.ledgeDir = dir;
+    enter('ledgeHang', LEDGE_HANG_ATTACH_TIME);
   }
 
   function startRoll(dir) {
@@ -163,13 +178,30 @@ export function createPlayer(spawn, sheetSource = null) {
         const inCover = inZone(room.coverZones, p.x);
         const inCrouch = inZone(room.crouchZones, p.x);
 
+        // What's across the edge the player is facing, if they're near one —
+        // drives the contextual meaning of Up (climb vs jump) and Down
+        // (hang vs crouch).
+        const plat = findPlatform(room.platforms, p.x);
+        const edgeX = plat ? (p.facing > 0 ? plat.x1 : plat.x0) : 0;
+        const nearEdge = plat && Math.abs(p.x - edgeX) <= TILE;
+        const ahead = nearEdge ? findPlatform(room.platforms, edgeX + p.facing * 1) : null;
+
         if (input.pressed.roll) { startRoll(dir || p.facing); break; }
         if (inCover && input.pressed.use) { enter('coverEnter', COVER_ENTER_TIME); break; }
+        if (input.pressed.down && ahead && ahead.y > plat.y) {
+          startLedgeHang(ahead, p.facing, edgeX);
+          break;
+        }
+        // A crouch zone is a low ceiling: you can't stand here at all, so
+        // walking in (or standing up mid-corridor) folds straight back into
+        // a crouch instead of leaving a stranded standing pose that ignores
+        // direction input.
+        if (inCrouch) { enter('crouchEnter', CROUCH_ENTER_TIME); break; }
         if (input.held.down && !inCover) { enter('crouchEnter', CROUCH_ENTER_TIME); break; }
-        if (input.pressed.up || (input.held.up && !dir)) {
-          const atClimb = findPlatform(room.platforms, p.x) &&
-            (input.held.up && p.state === 'idle');
-          if (atClimb && !inCover) { startJump(room, p.facing, false); break; }
+        if (input.pressed.up && !inCover && plat) {
+          if (ahead && ahead.y < plat.y) startLedgeClimb(ahead, p.facing, edgeX);
+          else startJump(room, p.facing, run);
+          break;
         }
         if (dir && !inCrouch) {
           if (dir !== p.facing) { enter('turn', TURN_TIME); p.pendingDir = dir; break; }
@@ -211,16 +243,27 @@ export function createPlayer(spawn, sheetSource = null) {
         if (p.timer <= 0) enter('crouch');
         break;
       }
-      case 'crouch': {
-        if (!input.held.down) { enter('crouchExit', CROUCH_EXIT_TIME); break; }
-        if (input.pressed.roll) { startRoll(dir || p.facing); break; }
-        if (dir) {
-          if (dir !== p.facing) p.facing = dir;
-          const plat = findPlatform(room.platforms, p.x);
-          const nextX = Math.max(0, p.x + dir * CROUCH_SPEED * dt);
-          const targetPlat = findPlatform(room.platforms, nextX);
-          if (targetPlat && targetPlat.y === plat.y) { p.x = nextX; p.y = plat.y; }
+      case 'crouch':
+      case 'crouchWalk': {
+        // Releasing Down under a low ceiling keeps you crouched; the stand-up
+        // only happens once you're clear of the zone.
+        if (!input.held.down && !inZone(room.crouchZones, p.x)) {
+          enter('crouchExit', CROUCH_EXIT_TIME);
+          break;
         }
+        if (input.pressed.roll) { startRoll(dir || p.facing); break; }
+        // Moving and holding still are distinct states so the sprite system
+        // picks an animated shuffle clip instead of the static hold pose.
+        if (!dir) {
+          if (p.state !== 'crouch') enter('crouch');
+          break;
+        }
+        if (p.state !== 'crouchWalk') { enter('crouchWalk'); break; }
+        if (dir !== p.facing) p.facing = dir;
+        const plat = findPlatform(room.platforms, p.x);
+        const nextX = Math.max(0, p.x + dir * CROUCH_SPEED * dt);
+        const targetPlat = findPlatform(room.platforms, nextX);
+        if (plat && targetPlat && targetPlat.y === plat.y) { p.x = nextX; p.y = plat.y; }
         break;
       }
       case 'crouchExit': {
@@ -267,8 +310,10 @@ export function createPlayer(spawn, sheetSource = null) {
       case 'ledgeHang': {
         p.timer -= dt;
         if (p.timer > 0) break;
-        if (input.pressed.up) { enter('idle'); break; }
-        if (input.pressed.down || input.held.down) {
+        if (input.pressed.up || input.held.up) { enter('idle'); break; }
+        // Still moving toward the drop (or pressing down) commits it, so a
+        // walk off a ledge flows hang -> drop without a modifier key.
+        if (input.pressed.down || input.held.down || dir === p.ledgeDir) {
           const beyond = p.ledgeTarget;
           p.from.x = p.x; p.from.y = p.y;
           p.to.x = p.x + p.ledgeDir * WALK_STEP_DIST * 2;
@@ -300,7 +345,10 @@ export function createPlayer(spawn, sheetSource = null) {
         break;
       }
       case 'cover': {
-        if (!inZone(room.coverZones, p.x) || input.held.down) { enter('coverExit', COVER_EXIT_TIME); break; }
+        if (input.pressed.use || !inZone(room.coverZones, p.x) || input.held.down) {
+          enter('coverExit', COVER_EXIT_TIME);
+          break;
+        }
         if (dir) {
           const plat = findPlatform(room.platforms, p.x);
           const nextX = p.x + dir * CROUCH_SPEED * dt;
