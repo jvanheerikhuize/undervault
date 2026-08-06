@@ -41,6 +41,46 @@ The three descents can be taken in any order; each teaches one mechanic family a
 
 Neither ending is scored as correct. The game's last image in both: Marek's theodolite, still standing on the surface where the game began, silhouetted against opposite skies.
 
+## The Anteroom prototype — two descents, two natures
+
+*This section governs the current prototype rooms (hub, gym/office/redroom, gallery). Story first: the identities below are canon, and mechanics must be derived from them — never the reverse. Code follows this doc, not ahead of it.*
+
+The hub is the **Anteroom**: a junction chamber where the Choir sorts what enters the Undervault. Its two exits are not two levels — they are the game's two natures, and a player standing at the spawn should read the difference before touching a single glyph.
+
+### Left — the Mnemonic Descent (memory)
+
+The left path descends into what the Choir *holds*: reconstructed rooms replayed from the hundred thousand minds inside the Engine. This is the lore anchor the office and red room have been missing — they are not "vibe rooms," they are **memories, imperfectly held**. An office no Vell ever worked in, assembled from a crashed charter crewman's mind; a red-curtained room from a dream someone carried into the Choir. The rooms are *wrong* in the way memories are wrong: corridors compress (crouch zones), curtains conceal (cover zones), geometry repeats, exits lead somewhere the mind refuses to complete.
+
+Mechanics this nature is allowed to generate: spatial wrongness, repetition, rooms that reconfigure when unobserved, hazards that are *absences* (a floor the memory forgot) — never industrial machinery. Nothing here kills mechanically; the danger is being kept.
+
+### Right — the Wake Descent (machine)
+
+The right path is the Undervault as it physically *is*: the golden path toward the Choir Engine, running through machine tiers that are a thousand years old and failing. Every hazard in the gallery must be re-read through that lore, and future hazards designed from it: the crusher is a blind stamper still cycling because no one told it the makers left; the collapsing span is the Reservoir truth made local — the forever-machine is dying; the chasm is strip-mined emptiness. The machine-grab at the end is not a level exit, it is the Choir **collecting** the key-bearer.
+
+Mechanics this nature is allowed to generate: indifferent industrial cycles (readable, timeable, never aimed at you), decay and collapse, checkpoints as Vell maintenance lamps, and the Wardens when they arrive — never surrealism.
+
+### The Anteroom itself — making the split legible
+
+At the opening screen, the distinction is carried by staging, not exposition:
+
+- **Thresholds, not doorways.** Each exit gets a framed threshold. Left: a mural-frame, soft-edged, glyph **M** (Mnemonic), lit from within like a projection — the wall around it slightly *incorrect*, tiles misregistered. Right: a machine-frame, hard-edged, glyph **W** (Wake), lit by a warm maintenance lamp — the wall around it riveted, functional, humming.
+- **The floor changes underfoot.** Walking left of center, floor tiles drift toward the memory palette; walking right, toward machined plate. The player's own traversal previews the choice.
+- **Sound tells it too.** The Choir's hum pans and deepens toward the right threshold; toward the left, it fractures into overlapping half-voices.
+- **Glyph text sharpened** (replaces the current strings when implemented):
+  - M-glyph: `MNEMONIC GATE: WHAT THE CHOIR KEEPS. ROOMS REMEMBERED, NOT BUILT.`
+  - Terminal: `THE ANTEROOM. TWO DESCENTS: WHAT IS HELD, AND WHAT STILL RUNS.`
+  - W-glyph: `WAKE GATE: THE GOLDEN PATH. THE ENGINE STILL RUNS. THE CHOIR AWAITS.`
+
+### Path-to-lore map
+
+| Room | Nature | Lore anchor | Mechanics must derive from |
+| --- | --- | --- | --- |
+| Gym | Mnemonic (outermost) | The Choir's testing ground — it studies how surface bodies move | Movement grammar itself as subject of observation |
+| Office | Mnemonic | A charter crewman's working life, held and replayed | Compression, repetition, fluorescent wrongness |
+| Red room | Mnemonic (deepest) | A dream carried into the Choir | Concealment, cold, inverted logic |
+| Gallery | Wake | Machine tier still cycling after a thousand years | Indifferent industry, decay, collapse |
+| Machine-grab | Wake (terminus) | The Choir collecting the Cane-Arc's bearer | Loss of control as story beat |
+
 ## Beat-to-mechanic map
 
 | Story beat | Mechanic it teaches or pays off |
