@@ -1,13 +1,17 @@
 // The playfield scene. Owns everything the player is not: the room registry
 // and flip-screen camera (one room per screen, no scrolling), crushers,
-// checkpoints, positional triggers, and the handoff to death and interludes.
+// checkpoints, positional triggers, interactable props, enemies, bolts,
+// and the handoff to death and interludes.
 //
-// Room lifetime: entering a room deep-clones its definition, so triggers and
-// collapses mutate the copy and a restart re-clones a pristine room. The
-// checkpoint (room id + position) is the only state that survives death.
+// Room lifetime: entering a room deep-clones its definition, so triggers,
+// collapses, and prop state mutate the copy and a restart re-clones a
+// pristine room. Enemies are rebuilt from room data on every entry. The
+// checkpoint (room id + position) and the held inventory are the only state
+// that survive death; a fresh game clears both.
 
 import { WIDTH, HEIGHT } from '../engine/video.js';
 import { createPlayer } from '../entities/player.js';
+import { spawnEnemy } from '../entities/enemies.js';
 import { loadSpriteSheet } from '../engine/spriteSheet.js';
 import { loadTileSet, drawTile, fillTiles } from '../engine/tileSet.js';
 import { ROOMS, START_ROOM, DEEP } from '../rooms/index.js';
@@ -40,6 +44,8 @@ function loadGymTiles() {
 const TILE = 16;
 const EDGE = 2;          // within this many px of a screen edge, flip rooms
 const DEAD_BEAT = 0.7;   // beat of stillness on the corpse before the death card
+const PROP_REACH = 14;   // how close the use verb reaches
+const SHIELD_TIME = 3;   // Another World rules: the wall is temporary
 
 function findPlatform(room, x) {
   return room.platforms.find((p) => x >= p.x0 && x <= p.x1) ?? null;
@@ -49,14 +55,44 @@ function inZone(zones, x) {
   return zones.some(([x0, x1]) => x >= x0 && x <= x1);
 }
 
+// The nearest prop the use verb would act on right now, if any.
+function propAt(room, player) {
+  return room.props.find(
+    (pr) => Math.abs(player.x - pr.x) <= PROP_REACH && Math.abs(player.y - pr.y) < 4,
+  ) ?? null;
+}
+
+// What Z would do to this prop, phrased for the prompt line. Null means the
+// prop is spent (looted corpse, studied mural) and stays silent.
+function propPrompt(pr, inventory) {
+  switch (pr.type) {
+    case 'lever': return pr.on ? 'Z reset lever' : 'Z pull lever';
+    case 'corpse': return pr.looted ? null : 'Z search';
+    case 'terminal': return pr.used ? null : 'Z wake terminal';
+    case 'glyph': return 'Z study';
+    case 'door':
+      if (pr.open) return null;
+      if (pr.needs && !inventory.has(pr.needs)) return '· sealed ·';
+      if (pr.needs) return 'Z unseal';
+      return null;
+    default: return null;
+  }
+}
+
 // One short verb hint tied to what the player could actually do right here.
 // The static header lists only the always-true keys; everything situational
 // surfaces in-world, next to the player.
-function contextPrompt(room, player) {
+function contextPrompt(room, player, inventory) {
   const s = player.state;
   if (s === 'ledgeHang') return '↓ drop · ↑ back up';
   if (s === 'cover') return 'Z leave cover';
   if (s !== 'idle' && s !== 'stopping') return null;
+  if (player.armed) return 'Z shield · ↓ holster';
+  const pr = propAt(room, player);
+  if (pr) {
+    const hint = propPrompt(pr, inventory);
+    if (hint) return hint;
+  }
   if (inZone(room.coverZones, player.x)) return 'Z take cover';
   const plat = findPlatform(room, player.x);
   if (plat) {
@@ -194,6 +230,61 @@ function renderCrusher(ctx, c, t) {
   }
 }
 
+function renderProp(ctx, pr) {
+  switch (pr.type) {
+    case 'lever': {
+      ctx.fillStyle = '#3a4048';
+      ctx.fillRect(pr.x - 3, pr.y - 4, 6, 4);
+      ctx.fillStyle = pr.on ? '#7ac87a' : '#9fb4be';
+      const lean = pr.on ? 4 : -4;
+      ctx.fillRect(pr.x + lean - 1, pr.y - 12, 2, 8);
+      ctx.fillRect(pr.x + lean - 2, pr.y - 14, 4, 3);
+      break;
+    }
+    case 'door': {
+      if (pr.open) {
+        // just the lintel remains once the slab retracts
+        ctx.fillStyle = '#4a545e';
+        ctx.fillRect(pr.x - 5, pr.y - 40, 10, 4);
+      } else {
+        ctx.fillStyle = '#4a545e';
+        ctx.fillRect(pr.x - 4, pr.y - 40, 8, 40);
+        ctx.fillStyle = pr.needs ? '#d86a5a' : '#22282e';
+        ctx.fillRect(pr.x - 1, pr.y - 24, 2, 4);
+      }
+      break;
+    }
+    case 'corpse': {
+      ctx.fillStyle = '#8a97a0';
+      ctx.fillRect(pr.x - 9, pr.y - 4, 18, 4);
+      if (!pr.looted) {
+        ctx.fillStyle = '#ffd27a';
+        ctx.fillRect(pr.x + 4, pr.y - 6, 2, 2);
+      }
+      break;
+    }
+    case 'terminal': {
+      ctx.fillStyle = '#22282e';
+      ctx.fillRect(pr.x - 5, pr.y - 22, 10, 22);
+      ctx.fillStyle = pr.used ? '#7ac8d8' : '#39424a';
+      ctx.fillRect(pr.x - 3, pr.y - 19, 6, 7);
+      break;
+    }
+    case 'glyph': {
+      ctx.fillStyle = '#39424a';
+      ctx.fillRect(pr.x - 8, pr.y - 20, 16, 20);
+      if (pr.glow > 0) {
+        ctx.fillStyle = `rgba(255, 210, 122, ${Math.min(0.35, pr.glow * 0.3)})`;
+        ctx.fillRect(pr.x - 10, pr.y - 22, 20, 24);
+      }
+      ctx.fillStyle = '#5a6a72';
+      ctx.fillRect(pr.x - 4, pr.y - 15, 8, 2);
+      ctx.fillRect(pr.x - 4, pr.y - 10, 8, 2);
+      break;
+    }
+  }
+}
+
 // `shared.scenes` is assigned after the factories run, so read it lazily.
 export function gameScene(shared) {
   const { input } = shared;
@@ -202,14 +293,26 @@ export function gameScene(shared) {
 
   const startSpawn = () => ({ roomId: START_ROOM, ...ROOMS[START_ROOM].spawn });
   let checkpoint = startSpawn();
+  const inventory = new Set();
   let room = structuredClone(ROOMS[START_ROOM]);
   let player = createPlayer(checkpoint, () => marekSheet);
+  let enemies = [];
+  let bolts = [];
+  let shield = null;
+  let flash = 0;
   let paused = false;
   let time = 0;
   let shake = 0;
+  let lastPlayerShot = -10;
 
   function loadRoom(id) {
     room = structuredClone(ROOMS[id]);
+    room.props ??= [];
+    enemies = (room.enemies ?? []).map(spawnEnemy);
+    bolts = [];
+    shield = null;
+    flash = 0;
+    lastPlayerShot = -10;
     time = 0; // crusher phase restarts with the room: every retry reads the same
   }
 
@@ -232,12 +335,57 @@ export function gameScene(shared) {
     }
   }
 
+  function interact(pr) {
+    switch (pr.type) {
+      case 'lever': {
+        pr.on = !pr.on;
+        const target = room.props.find((d) => d.type === 'door' && d.id === pr.target);
+        if (target) target.open = pr.on;
+        break;
+      }
+      case 'corpse': {
+        if (pr.looted) break;
+        pr.looted = true;
+        if (pr.item) {
+          inventory.add(pr.item);
+          if (pr.item === 'caneArc') player.setWeapon(true);
+        }
+        break;
+      }
+      case 'terminal': {
+        if (pr.used) break;
+        pr.used = true;
+        flash = 0.15;
+        if (pr.unlocks) {
+          const target = room.props.find((d) => d.type === 'door' && d.id === pr.unlocks);
+          if (target) target.open = true;
+        }
+        break;
+      }
+      case 'glyph': {
+        pr.glow = 1.5;
+        break;
+      }
+      case 'door': {
+        if (!pr.open && pr.needs && inventory.has(pr.needs)) pr.open = true;
+        break;
+      }
+    }
+  }
+
   return {
     enter(params) {
-      // a fresh game resets the checkpoint; a respawn after death keeps it
-      if (!params?.respawn) checkpoint = startSpawn();
+      // a fresh game resets checkpoint and inventory; a respawn after death
+      // keeps both; a cinematic warp re-points the checkpoint below ground
+      if (params?.warpTo) {
+        checkpoint = { roomId: params.warpTo, ...ROOMS[params.warpTo].spawn };
+      } else if (!params?.respawn) {
+        checkpoint = startSpawn();
+        inventory.clear();
+      }
       loadRoom(checkpoint.roomId);
       player = createPlayer(checkpoint, () => marekSheet);
+      player.setWeapon(inventory.has('caneArc'));
       paused = false;
       shake = 0;
     },
@@ -247,6 +395,7 @@ export function gameScene(shared) {
       if (paused) return;
       time += dt;
       shake = Math.max(0, shake - dt);
+      flash = Math.max(0, flash - dt);
       player.update(dt, input, room);
 
       const alive = player.state !== 'dead';
@@ -262,6 +411,50 @@ export function gameScene(shared) {
       }
 
       if (alive) {
+        // the use verb on whatever is in reach (armed Z means shield instead)
+        if (player.state === 'idle' && !player.armed && input.pressed.use) {
+          const pr = propAt(room, player);
+          if (pr) interact(pr);
+        }
+
+        // closed doors are walls: push the player back out of the slab
+        for (const d of room.props) {
+          if (d.type !== 'door' || d.open) continue;
+          if (Math.abs(player.y - d.y) <= 24 && Math.abs(player.x - d.x) < 8) {
+            player.place({ x: d.x - player.facing * 9, y: player.y });
+          }
+        }
+
+        for (const shot of player.drainShots()) {
+          bolts.push({
+            x: player.x + player.facing * 10, y: player.y - 13,
+            dir: player.facing, fromEnemy: false, charged: shot.charged,
+          });
+          lastPlayerShot = time;
+        }
+        if (player.drainShield()) {
+          shield = { x: player.x + player.facing * 12, y: player.y, t: SHIELD_TIME };
+        }
+        if (shield) {
+          shield.t -= dt;
+          if (shield.t <= 0) shield = null;
+        }
+
+        const firedRecently = time - lastPlayerShot < 1.2;
+        for (const e of enemies) {
+          e.update(dt, player, (b) => bolts.push(b), firedRecently);
+          // fauna kill by contact; a roll ducks under the lunge
+          if (e.type === 'fauna' && !e.dead &&
+              Math.abs(e.x - player.x) < 10 && Math.abs(e.y - player.y) < 8 &&
+              player.state !== 'roll') {
+            player.hurt(Math.sign(player.x - e.x) || 1);
+          }
+        }
+
+        for (const pr of room.props) {
+          if (pr.type === 'glyph' && pr.glow > 0) pr.glow -= dt;
+        }
+
         for (const cp of room.checkpoints) {
           if (!cp.lit && Math.abs(player.x - cp.x) < 10 && Math.abs(player.y - cp.y) < 2) {
             cp.lit = true;
@@ -281,6 +474,40 @@ export function gameScene(shared) {
           }
         }
       }
+
+      // bolts fly straight; the filter drops whatever connected this frame
+      bolts = bolts.filter((b) => {
+        b.x += b.dir * (b.fromEnemy ? 110 : b.charged ? 220 : 170) * dt;
+        if (b.x < -8 || b.x > WIDTH + 8) return false;
+        for (const d of room.props) {
+          if (d.type === 'door' && !d.open &&
+              Math.abs(b.x - d.x) < 5 && b.y > d.y - 40 && b.y <= d.y) {
+            return false;
+          }
+        }
+        if (b.fromEnemy) {
+          if (shield && Math.abs(b.x - shield.x) < 5 && b.y > shield.y - 30) return false;
+          const dodging = player.state === 'roll' || player.state === 'cover' ||
+            player.state === 'coverEnter' || player.state === 'coverExit' ||
+            player.state.startsWith('crouch');
+          if (player.state !== 'dead' && !dodging &&
+              Math.abs(b.x - player.x) < 5 && b.y > player.y - player.h) {
+            player.hurt(b.dir);
+            return false;
+          }
+        } else {
+          for (const e of enemies) {
+            if (e.dead) continue;
+            // generous vertical test so low fauna still catch a chest-high bolt
+            if (Math.abs(b.x - e.x) < e.w / 2 + 3 &&
+                b.y > e.y - Math.max(e.h, 16) - 2 && b.y <= e.y + 2) {
+              e.hit(b.charged ? 2 : 1);
+              return false;
+            }
+          }
+        }
+        return true;
+      });
 
       // hold on the corpse for a beat, then cut to the death card
       if (player.state === 'dead' && player.stateTime > DEAD_BEAT) {
@@ -304,16 +531,50 @@ export function gameScene(shared) {
       else renderRoomFlat(ctx, room);
 
       renderCheckpoints(ctx, room);
+      for (const pr of room.props) renderProp(ctx, pr);
       for (const c of room.crushers) renderCrusher(ctx, c, time);
+      for (const e of enemies) e.render(ctx);
 
       player.render(ctx, alpha);
+
+      for (const b of bolts) {
+        ctx.fillStyle = b.fromEnemy ? '#d86a5a' : b.charged ? '#ffd27a' : '#7ac8d8';
+        const len = b.charged ? 8 : 5;
+        ctx.fillRect(b.x - len / 2, b.y - 1, len, b.charged ? 3 : 2);
+      }
+
+      if (shield) {
+        const fading = shield.t < 0.8 ? 0.3 + 0.5 * (shield.t / 0.8) : 0.8;
+        ctx.fillStyle = `rgba(122, 200, 216, ${fading * 0.55})`;
+        ctx.fillRect(shield.x - 1, shield.y - 30, 3, 30);
+      }
       ctx.restore();
+
+      if (flash > 0) {
+        ctx.fillStyle = `rgba(122, 200, 216, ${flash * 1.5})`;
+        ctx.fillRect(0, 0, WIDTH, HEIGHT);
+      }
 
       ctx.fillStyle = '#5a6a72';
       ctx.font = '8px monospace';
-      ctx.fillText('←→ move · ⇧ run · C roll', 8, 12);
+      ctx.fillText('←→ move · ⇧ run · C roll · Z use · X arm', 8, 12);
 
-      const prompt = player.state === 'dead' ? null : contextPrompt(room, player);
+      // hp pips, top right; item icons underneath
+      for (let i = 0; i < 3; i++) {
+        ctx.fillStyle = i < player.hp ? '#d86a5a' : '#2a3138';
+        ctx.fillRect(WIDTH - 42 + i * 12, 8, 8, 4);
+      }
+      if (inventory.has('caneArc')) {
+        ctx.fillStyle = '#9fb4be';
+        ctx.fillRect(WIDTH - 42, 18, 6, 2);
+        ctx.fillRect(WIDTH - 42, 18, 2, 5);
+      }
+      if (inventory.has('keycard')) {
+        ctx.fillStyle = '#ffd27a';
+        ctx.fillRect(WIDTH - 30, 18, 8, 5);
+      }
+
+      const prompt = player.state === 'dead' ? null : contextPrompt(room, player, inventory);
       if (prompt) {
         const pos = player.interpolated(alpha);
         const px = Math.max(28, Math.min(WIDTH - 28, Math.round(pos.x)));
