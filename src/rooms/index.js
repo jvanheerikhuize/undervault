@@ -8,7 +8,8 @@ import { gallery, DEEP } from './gallery.js';
 import { office } from './office.js';
 import { redroom } from './redroom.js';
 import { hub } from './hub.js';
+import { lobby } from './lobby.js';
 
-export const ROOMS = { hub, gym, gallery, office, redroom };
+export const ROOMS = { hub, lobby, gym, gallery, office, redroom };
 export const START_ROOM = 'hub';
 export { DEEP };

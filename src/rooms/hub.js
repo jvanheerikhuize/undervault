@@ -24,5 +24,5 @@ export const hub = {
     { type: 'text', x: 184, y: GROUND, verb: 'inspect', text: 'THE ANTEROOM. CHOOSE YOUR DESCENT.' },
     { type: 'text', x: 256, y: GROUND, verb: 'read', text: 'WAKE GLYPH: THE GOLDEN PATH. THE CHOIR AWAITS.' },
   ],
-  exits: { left: 'gym', right: 'gallery' },
+  exits: { left: 'gym', right: 'lobby' },
 };
