@@ -15,6 +15,7 @@ export function createScenes(defs) {
     },
     update(dt) { current?.update?.(dt); },
     render(ctx, alpha) { current?.render?.(ctx, alpha); },
+    probe() { return current?.probe?.() ?? null; },
   };
   return manager;
 }

@@ -351,6 +351,10 @@ export function gameScene(shared) {
       shake = 0.5;
     } else if (tr.type === 'interlude') {
       shared.scenes.switchTo('interlude', { x: player.x, y: player.y });
+    } else if (tr.type === 'message') {
+      // a line the room says on its own; props wait to be asked, this does not
+      activeMessage = tr.text;
+      activeMessageTimer = tr.hold ?? 3.0;
     }
   }
 
@@ -383,6 +387,10 @@ export function gameScene(shared) {
       }
       case 'glyph': {
         pr.glow = 1.5;
+        if (pr.text) {
+          activeMessage = pr.text;
+          activeMessageTimer = 3.0;
+        }
         break;
       }
       case 'text': {
@@ -398,6 +406,20 @@ export function gameScene(shared) {
   }
 
   return {
+    // Read-only snapshot for the headless probes in tools/probe. Authoring a
+    // room means placing props at exact pixel x, and a probe that can only see
+    // pixels has to guess how far a timed key-hold travelled; this lets it ask.
+    probe() {
+      return {
+        room: room?.id ?? null,
+        x: Math.round(player?.x ?? 0),
+        y: Math.round(player?.y ?? 0),
+        hp: player?.hp ?? 0,
+        armed: inventory.has('caneArc'),
+        message: activeMessage,
+      };
+    },
+
     enter(params) {
       // a fresh game resets checkpoint and inventory; a respawn after death
       // keeps both; a cinematic warp re-points the checkpoint below ground
