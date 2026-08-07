@@ -1,4 +1,6 @@
-# eidolon
+# undervault
+
+*(formerly `eidolon` — renamed after the buried city-machine at the heart of the game's lore)*
 
 A browser-based cinematic platformer in the tradition of *Another World*, *Flashback*, *Blackthorne*, and *Zeliard* — deliberate movement, environmental storytelling, and a hostile world that kills you until you learn it.
 

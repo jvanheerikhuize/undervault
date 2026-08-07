@@ -30,15 +30,16 @@ function loadMarekSheet() {
   return marekSheetPromise;
 }
 
-let gymTiles = null;
-let gymTilesPromise = null;
-function loadGymTiles() {
-  if (!gymTilesPromise) {
-    gymTilesPromise = loadTileSet('assets/tiles/gym.png', 'assets/tiles/gym.json')
-      .then((set) => { gymTiles = set; })
-      .catch(() => { gymTiles = null; });
+const TILES = {};
+const TILE_PROMISES = {};
+
+function loadTileSetByName(name) {
+  if (!TILE_PROMISES[name]) {
+    TILE_PROMISES[name] = loadTileSet(`assets/tiles/${name}.png`, `assets/tiles/${name}.json`)
+      .then((set) => { TILES[name] = set; })
+      .catch(() => { TILES[name] = null; });
   }
-  return gymTilesPromise;
+  return TILE_PROMISES[name];
 }
 
 const TILE = 16;
@@ -70,6 +71,7 @@ function propPrompt(pr, inventory) {
     case 'corpse': return pr.looted ? null : 'Z search';
     case 'terminal': return pr.used ? null : 'Z wake terminal';
     case 'glyph': return 'Z study';
+    case 'text': return `Z ${pr.verb ?? 'read'}`;
     case 'door':
       if (pr.open) return null;
       if (pr.needs && !inventory.has(pr.needs)) return '· sealed ·';
@@ -270,6 +272,16 @@ function renderProp(ctx, pr) {
       ctx.fillRect(pr.x - 3, pr.y - 19, 6, 7);
       break;
     }
+    case 'text': {
+      // a faint wall mark; the words themselves arrive via the message box
+      ctx.fillStyle = '#39424a';
+      ctx.fillRect(pr.x - 5, pr.y - 16, 10, 12);
+      ctx.fillStyle = '#5a6a72';
+      ctx.fillRect(pr.x - 3, pr.y - 13, 6, 1);
+      ctx.fillRect(pr.x - 3, pr.y - 10, 6, 1);
+      ctx.fillRect(pr.x - 3, pr.y - 7, 4, 1);
+      break;
+    }
     case 'glyph': {
       ctx.fillStyle = '#39424a';
       ctx.fillRect(pr.x - 8, pr.y - 20, 16, 20);
@@ -289,7 +301,9 @@ function renderProp(ctx, pr) {
 export function gameScene(shared) {
   const { input } = shared;
   loadMarekSheet();
-  loadGymTiles();
+  loadTileSetByName('gym');
+  loadTileSetByName('office');
+  loadTileSetByName('redroom');
 
   const startSpawn = () => ({ roomId: START_ROOM, ...ROOMS[START_ROOM].spawn });
   let checkpoint = startSpawn();
@@ -304,15 +318,20 @@ export function gameScene(shared) {
   let time = 0;
   let shake = 0;
   let lastPlayerShot = -10;
+  let activeMessage = null;
+  let activeMessageTimer = 0;
 
   function loadRoom(id) {
     room = structuredClone(ROOMS[id]);
+    loadTileSetByName(room.tileset || 'gym');
     room.props ??= [];
     enemies = (room.enemies ?? []).map(spawnEnemy);
     bolts = [];
     shield = null;
     flash = 0;
     lastPlayerShot = -10;
+    activeMessage = null;
+    activeMessageTimer = 0;
     time = 0; // crusher phase restarts with the room: every retry reads the same
   }
 
@@ -366,6 +385,11 @@ export function gameScene(shared) {
         pr.glow = 1.5;
         break;
       }
+      case 'text': {
+        activeMessage = pr.text;
+        activeMessageTimer = 3.0;
+        break;
+      }
       case 'door': {
         if (!pr.open && pr.needs && inventory.has(pr.needs)) pr.open = true;
         break;
@@ -396,6 +420,10 @@ export function gameScene(shared) {
       time += dt;
       shake = Math.max(0, shake - dt);
       flash = Math.max(0, flash - dt);
+      if (activeMessageTimer > 0) {
+        activeMessageTimer -= dt;
+        if (activeMessageTimer <= 0) activeMessage = null;
+      }
       player.update(dt, input, room);
 
       const alive = player.state !== 'dead';
@@ -473,6 +501,9 @@ export function gameScene(shared) {
             player.kill();
           }
         }
+        if (player.y >= DEEP) {
+          player.kill();
+        }
       }
 
       // bolts fly straight; the filter drops whatever connected this frame
@@ -527,7 +558,8 @@ export function gameScene(shared) {
         );
       }
 
-      if (gymTiles) renderRoomTiles(ctx, gymTiles, room);
+      const tiles = TILES[room.tileset || 'gym'];
+      if (tiles) renderRoomTiles(ctx, tiles, room);
       else renderRoomFlat(ctx, room);
 
       renderCheckpoints(ctx, room);
@@ -581,6 +613,16 @@ export function gameScene(shared) {
         ctx.fillStyle = '#9fb4be';
         ctx.textAlign = 'center';
         ctx.fillText(prompt, px, Math.round(pos.y) - 34);
+        ctx.textAlign = 'left';
+      }
+
+      if (activeMessage) {
+        ctx.fillStyle = 'rgba(10, 13, 18, 0.8)';
+        ctx.fillRect(0, HEIGHT - 36, WIDTH, 36);
+        ctx.fillStyle = '#fff';
+        ctx.textAlign = 'center';
+        ctx.font = '10px monospace';
+        ctx.fillText(activeMessage, WIDTH / 2, HEIGHT - 14);
         ctx.textAlign = 'left';
       }
 

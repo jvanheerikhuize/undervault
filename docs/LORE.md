@@ -1,4 +1,4 @@
-# Lore — The World of Eidolon
+# Lore — The World of Undervault
 
 > Everything here is delivered in-game without text: murals, machines, ruins, gestures, and one alien witness. This document is the writers' bible, not a script.
 

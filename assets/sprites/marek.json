@@ -199,6 +199,14 @@
       ],
       "fps": 8,
       "loop": false
+    },
+    "dead": {
+      "row": 19,
+      "frames": [
+        0
+      ],
+      "fps": 1,
+      "loop": false
     }
   }
 }

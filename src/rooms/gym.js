@@ -17,7 +17,7 @@ const LOWER_Y = 196;
 
 export const gym = {
   id: 'gym',
-  spawn: { x: 40, y: UPPER_Y, facing: 1 },
+  spawn: { x: 60, y: UPPER_Y, facing: 1 },
   platforms: [
     { x0: 0, x1: 140, y: UPPER_Y },
     { x0: 140, x1: 320, y: LOWER_Y },
@@ -34,5 +34,12 @@ export const gym = {
     { x: 208, y: LOWER_Y - 64, tile: 'mural2' },
     { x: 344, y: UPPER_Y - 48, tile: 'mural' },
   ],
-  exits: { right: 'gallery' },
+  props: [
+    { type: 'text', x: 64, y: UPPER_Y, verb: 'read', text: 'AN ANCIENT INSCRIPTION. IT HUMS.' },
+    { type: 'lever', x: 104, y: UPPER_Y, on: false, target: 'door1' },
+    { type: 'door', id: 'door1', x: 144, y: LOWER_Y, open: false },
+    { type: 'text', x: 344, y: UPPER_Y, verb: 'inspect', text: 'A DEAD TERMINAL. NO POWER.' },
+  ],
+  exits: { left: 'office', right: 'hub' },
 };
+
