@@ -415,8 +415,18 @@ export function gameScene(shared) {
         x: Math.round(player?.x ?? 0),
         y: Math.round(player?.y ?? 0),
         hp: player?.hp ?? 0,
-        armed: inventory.has('caneArc'),
+        carrying: inventory.has('caneArc'),
+        // Carrying the Cane-Arc, drawing it and being able to shoot are three
+        // different things, and a screenshot shows none of them.
+        armed: player?.armed ?? false,
+        state: player?.state ?? null,
         message: activeMessage,
+        bolts: bolts.length,
+        // A probe can only see pixels, and an enemy at 1 hp looks exactly like
+        // one at 2. Report the roster so a combat run can assert on it.
+        enemies: enemies.map((e) => ({
+          type: e.type, x: Math.round(e.x), state: e.state, dead: e.dead,
+        })),
       };
     },
 
