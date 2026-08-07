@@ -38,6 +38,11 @@ export const gym = {
     { type: 'text', x: 64, y: UPPER_Y, verb: 'read', text: 'AN ANCIENT INSCRIPTION. IT HUMS.' },
     { type: 'lever', x: 104, y: UPPER_Y, on: false, target: 'door1' },
     { type: 'door', id: 'door1', x: 144, y: LOWER_Y, open: false },
+    // The door needs a control on both sides. The lever at x=104 is behind it,
+    // which is fine when the gym is walked left to right, but the office is now
+    // reached from the hub — through here, leftward — and a door you can only
+    // open from the far side is a wall.
+    { type: 'lever', x: 160, y: LOWER_Y, on: false, target: 'door1' },
     { type: 'text', x: 344, y: UPPER_Y, verb: 'inspect', text: 'A DEAD TERMINAL. NO POWER.' },
   ],
   exits: { left: 'office', right: 'hub' },
