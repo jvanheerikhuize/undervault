@@ -21,9 +21,9 @@ export const redroom = {
     { x: 200, y: LOWER_Y - 64, tile: 'wallPanel' },
     { x: 280, y: LOWER_Y - 64, tile: 'mural' },
   ],
-  interactables: [
-    { x: 100, verb: 'read', type: 'text', text: 'FIRE WALK WITH ME.' },
-    { x: 200, verb: 'touch', type: 'text', text: 'THE CURTAINS ARE VELVET. IT IS COLD.' },
+  props: [
+    { type: 'text', x: 100, y: UPPER_Y, verb: 'read', text: 'FIRE WALK WITH ME.' },
+    { type: 'text', x: 200, y: LOWER_Y, verb: 'touch', text: 'THE CURTAINS ARE VELVET. IT IS COLD.' },
   ],
   exits: { right: 'office' },
 };

@@ -21,6 +21,10 @@ const scenes = createScenes({
 shared.scenes = scenes;
 scenes.switchTo('title');
 
+// Hook for the headless probes in tools/probe. Read-only, and null in every
+// scene that does not offer a snapshot, so nothing in the game depends on it.
+window.__uvProbe = () => ({ scene: scenes.name, ...(scenes.probe() ?? {}) });
+
 // startLoop returns its stats object synchronously; callbacks first fire on the
 // next animation frame, by which time debug below is assigned.
 let debug;

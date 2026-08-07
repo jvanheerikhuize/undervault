@@ -34,13 +34,16 @@ export const gym = {
     { x: 208, y: LOWER_Y - 64, tile: 'mural2' },
     { x: 344, y: UPPER_Y - 48, tile: 'mural' },
   ],
-  doors: [
-    { id: 'door1', x: 144, state: 'closed' },
-  ],
-  interactables: [
-    { x: 64, verb: 'read', type: 'text', text: 'AN ANCIENT INSCRIPTION. IT HUMS.' },
-    { x: 104, verb: 'pull', type: 'lever', state: 'off', targetId: 'door1' },
-    { x: 344, verb: 'inspect', type: 'text', text: 'A DEAD TERMINAL. NO POWER.' },
+  props: [
+    { type: 'text', x: 64, y: UPPER_Y, verb: 'read', text: 'AN ANCIENT INSCRIPTION. IT HUMS.' },
+    { type: 'lever', x: 104, y: UPPER_Y, on: false, target: 'door1' },
+    { type: 'door', id: 'door1', x: 144, y: LOWER_Y, open: false },
+    // The door needs a control on both sides. The lever at x=104 is behind it,
+    // which is fine when the gym is walked left to right, but the office is now
+    // reached from the hub — through here, leftward — and a door you can only
+    // open from the far side is a wall.
+    { type: 'lever', x: 160, y: LOWER_Y, on: false, target: 'door1' },
+    { type: 'text', x: 344, y: UPPER_Y, verb: 'inspect', text: 'A DEAD TERMINAL. NO POWER.' },
   ],
   exits: { left: 'office', right: 'hub' },
 };

@@ -1,6 +1,9 @@
-// "The gallery" — Phase 2's dangerous room. Every hazard kills instantly and
-// teaches by dying: the chasm punishes a careless walk-off, the crusher asks
-// for timing, the collapse cuts off retreat, and the machine waits at the end.
+// "The gallery" — Phase 2's dangerous room, and the second screen of the
+// golden path. Every hazard kills instantly and teaches by dying: the chasm
+// punishes a careless walk-off, the crusher asks for timing, the collapse cuts
+// off retreat, and the machine waits at the end. No enemies live here; combat
+// is staged left of the hub, in the office, until it earns a place on this
+// side.
 //
 // Layout, left to right:
 //   0–96    entry ledge           checkpoint lamp at x=24
@@ -47,10 +50,11 @@ export const gallery = {
     { x: 216, y: FLOOR_Y - 56, tile: 'mural' },
     { x: 312, y: LOW_Y - 56, tile: 'mural2' },
   ],
-  interactables: [
-    { x: 48, verb: 'inspect', type: 'text', text: 'PANEL DEAD. THE STAMPER CYCLES BLINDLY.' },
-    { x: 216, verb: 'read', type: 'text', text: 'W: WARNING. STRUCTURAL COLLAPSE IMMINENT.' },
-    { x: 312, verb: 'inspect', type: 'text', text: 'THE MACHINE AWAITS.' },
+  props: [
+    { type: 'text', x: 48, y: FLOOR_Y, verb: 'inspect', text: 'PANEL DEAD. THE STAMPER CYCLES BLINDLY.' },
+    { type: 'text', x: 216, y: FLOOR_Y, verb: 'read', text: 'W: WARNING. STRUCTURAL COLLAPSE IMMINENT.' },
+    { type: 'text', x: 312, y: LOW_Y, verb: 'inspect', text: 'THE MACHINE AWAITS.' },
   ],
-  exits: { left: 'hub' },
+  enemies: [],
+  exits: { left: 'lobby' },
 };

@@ -19,10 +19,10 @@ export const hub = {
     { x: WIDTH / 2 - 8, y: GROUND - 48, tile: 'wallPanel' }, // Central Terminal
     { x: WIDTH / 2 + 64, y: GROUND - 48, tile: 'mural2' }, // The W (Wake)
   ],
-  interactables: [
-    { x: 112, verb: 'read', type: 'text', text: 'MNEMONIC GLYPH: FLUID REALITY. THE TESTING GROUND.' },
-    { x: 184, verb: 'inspect', type: 'text', text: 'THE ANTEROOM. CHOOSE YOUR DESCENT.' },
-    { x: 256, verb: 'read', type: 'text', text: 'WAKE GLYPH: THE GOLDEN PATH. THE CHOIR AWAITS.' },
+  props: [
+    { type: 'text', x: 112, y: GROUND, verb: 'read', text: 'MNEMONIC GLYPH: FLUID REALITY. THE TESTING GROUND.' },
+    { type: 'text', x: 184, y: GROUND, verb: 'inspect', text: 'THE ANTEROOM. CHOOSE YOUR DESCENT.' },
+    { type: 'text', x: 256, y: GROUND, verb: 'read', text: 'WAKE GLYPH: THE GOLDEN PATH. THE CHOIR AWAITS.' },
   ],
-  exits: { left: 'gym', right: 'gallery' },
+  exits: { left: 'gym', right: 'lobby' },
 };

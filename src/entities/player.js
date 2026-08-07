@@ -52,6 +52,18 @@ const SAFE_DROP_JUMP = TILE * 2;
 const COVER_ENTER_TIME = 0.25;
 const COVER_EXIT_TIME = 0.25;
 
+// Health, Blackthorne rules: environmental hazards kill outright, combat
+// chips a small hit budget. Invulnerability after a hit keeps a bolt from
+// double-counting across frames.
+const MAX_HP = 3;
+const HURT_TIME = 0.3;
+const HURT_KNOCKBACK = TILE;
+const INVULN_TIME = 1.2;
+
+// Cane-Arc grammar (Another World pistol): tap fires a bolt, holding past
+// CHARGE_TIME primes a heavy shot released on letting go.
+const CHARGE_TIME = 0.6;
+
 function findPlatform(platforms, x) {
   return platforms.find((p) => x >= p.x0 && x <= p.x1) ?? null;
 }
@@ -81,6 +93,15 @@ export function createPlayer(spawn, sheetSource = null) {
     from: { x: spawn.x, y: spawn.y },
     to: { x: spawn.x, y: spawn.y },
     lastRun: false,
+    hp: MAX_HP,
+    invuln: 0,
+    weapon: false,     // owns the Cane-Arc at all
+    armed: false,      // drawn and levelled
+    chargeT: 0,
+    justDrew: false,      // suppress the release-fire of the draw press itself
+    justHolstered: false, // keep the holster ↓ from also meaning hang/crouch
+    pendingShots: [],
+    pendingShield: false,
   };
 
   function enter(state, duration = 0) {
@@ -101,14 +122,13 @@ export function createPlayer(spawn, sheetSource = null) {
     const nextX = p.x + dir * dist;
     const clampedNextX = Math.max(0, Math.min(3840, nextX));
     
-    if (room.doors) {
-      for (const d of room.doors) {
-        if (d.state !== 'open') {
-          if ((dir > 0 && p.x <= d.x && clampedNextX > d.x) ||
-              (dir < 0 && p.x >= d.x && clampedNextX < d.x)) {
-            enter('idle');
-            return;
-          }
+    if (room.props) {
+      for (const d of room.props) {
+        if (d.type !== 'door' || d.open) continue;
+        if ((dir > 0 && p.x <= d.x && clampedNextX > d.x) ||
+            (dir < 0 && p.x >= d.x && clampedNextX < d.x)) {
+          enter('idle');
+          return;
         }
       }
     }
@@ -173,13 +193,12 @@ export function createPlayer(spawn, sheetSource = null) {
     p.from.x = p.x; p.from.y = p.y;
     let targetX = p.x + dir * dist;
     
-    if (room.doors) {
-      for (const d of room.doors) {
-        if (d.state !== 'open') {
-          if ((dir > 0 && p.x <= d.x && targetX > d.x) ||
-              (dir < 0 && p.x >= d.x && targetX < d.x)) {
-            targetX = d.x + (dir < 0 ? 4 : -4); // Hit the door and fall
-          }
+    if (room.props) {
+      for (const d of room.props) {
+        if (d.type !== 'door' || d.open) continue;
+        if ((dir > 0 && p.x <= d.x && targetX > d.x) ||
+            (dir < 0 && p.x >= d.x && targetX < d.x)) {
+          targetX = d.x + (dir < 0 ? 4 : -4); // hit the slab and drop short
         }
       }
     }
@@ -194,9 +213,35 @@ export function createPlayer(spawn, sheetSource = null) {
     p.prevX = p.x;
     p.prevY = p.y;
     p.stateTime += dt;
+    p.invuln = Math.max(0, p.invuln - dt);
+    p.justHolstered = false;
 
     const dir = input.held.left ? -1 : input.held.right ? 1 : 0;
-    const run = !!input.held.run;
+    const run = !!input.held.run && !p.armed; // no sprinting with the weapon out
+
+    // The Cane-Arc rides as an overlay on the grounded states: X draws it,
+    // ↓ holsters, and while armed X becomes tap-fire / hold-charge and Z
+    // raises the shield instead of taking cover. It never interrupts a
+    // committed motion — airborne, rolls, and ledges ignore it entirely.
+    const grounded = p.state === 'idle' || p.state === 'stopping' ||
+      p.state === 'walkStep' || p.state === 'turn';
+    if (p.weapon && grounded) {
+      if (!p.armed) {
+        if (input.pressed.fire) { p.armed = true; p.justDrew = true; p.chargeT = 0; }
+      } else if (input.pressed.down) {
+        p.armed = false; p.chargeT = 0; p.justDrew = false; p.justHolstered = true;
+      } else {
+        if (input.held.fire) {
+          if (!p.justDrew) p.chargeT += dt;
+        } else if (p.justDrew) {
+          p.justDrew = false;
+        } else if (p.chargeT > 0) {
+          p.pendingShots.push({ charged: p.chargeT >= CHARGE_TIME });
+          p.chargeT = 0;
+        }
+        if (input.pressed.use) p.pendingShield = true;
+      }
+    }
 
     switch (p.state) {
       case 'idle':
@@ -217,15 +262,9 @@ export function createPlayer(spawn, sheetSource = null) {
         const nearEdge = plat && Math.abs(p.x - edgeX) <= TILE;
         const ahead = nearEdge ? findPlatform(room.platforms, edgeX + p.facing * 1) : null;
 
-        if (input.pressed.roll) { startRoll(dir || p.facing); break; }
-        if (inCover && input.pressed.use) { enter('coverEnter', COVER_ENTER_TIME); break; }
-        const interactable = room.interactables?.find((i) => Math.abs(p.x - i.x) <= TILE);
-        if (interactable && input.pressed.use) {
-          enter('interact', 0.5);
-          p.interacted = interactable;
-          break;
-        }
-        if (input.pressed.down && ahead && ahead.y > plat.y) {
+        if (input.pressed.roll && !p.armed) { startRoll(dir || p.facing); break; }
+        if (!p.armed && inCover && input.pressed.use) { enter('coverEnter', COVER_ENTER_TIME); break; }
+        if (input.pressed.down && !p.justHolstered && ahead && ahead.y > plat.y) {
           startLedgeHang(ahead, p.facing, edgeX);
           break;
         }
@@ -233,9 +272,9 @@ export function createPlayer(spawn, sheetSource = null) {
         // walking in (or standing up mid-corridor) folds straight back into
         // a crouch instead of leaving a stranded standing pose that ignores
         // direction input.
-        if (inCrouch) { enter('crouchEnter', CROUCH_ENTER_TIME); break; }
-        if (input.held.down && !inCover) { enter('crouchEnter', CROUCH_ENTER_TIME); break; }
-        if (input.pressed.up && !inCover && plat) {
+        if (inCrouch) { p.armed = false; enter('crouchEnter', CROUCH_ENTER_TIME); break; }
+        if (input.held.down && !p.justHolstered && !inCover) { enter('crouchEnter', CROUCH_ENTER_TIME); break; }
+        if (input.pressed.up && !p.armed && !inCover && plat) {
           if (ahead && ahead.y < plat.y) startLedgeClimb(ahead, p.facing, edgeX);
           else startJump(room, p.facing, run);
           break;
@@ -287,14 +326,6 @@ export function createPlayer(spawn, sheetSource = null) {
         break;
       }
 
-      case 'interact': {
-        p.timer -= dt;
-        if (p.timer <= 0) {
-          p.interacted = null;
-          enter('idle');
-        }
-        break;
-      }
       case 'crouch':
       case 'crouchWalk': {
         // Releasing Down under a low ceiling keeps you crouched; the stand-up
@@ -334,6 +365,18 @@ export function createPlayer(spawn, sheetSource = null) {
           snapToGround(room);
           enter(input.held.down ? 'crouchEnter' : 'idle', input.held.down ? CROUCH_ENTER_TIME : 0);
         }
+        break;
+      }
+
+      // Combat hit: a short committed knockback slide, never off a ledge.
+      case 'hurt': {
+        p.timer -= dt;
+        const t = Math.min(1, 1 - p.timer / HURT_TIME);
+        const nx = p.from.x + (p.to.x - p.from.x) * t;
+        const here = findPlatform(room.platforms, p.x);
+        const there = findPlatform(room.platforms, nx);
+        if (here && there && there.y === here.y) p.x = nx;
+        if (p.timer <= 0) enter('idle');
         break;
       }
 
@@ -435,8 +478,6 @@ export function createPlayer(spawn, sheetSource = null) {
     get state() { return p.state; },
     get stateTime() { return p.stateTime; },
     get facing() { return p.facing; },
-    get interacted() { return p.interacted; },
-    set interacted(v) { p.interacted = v; },
     w: p.w,
     h: p.h,
     update(dt, input, room) { update(dt, input, room); },
@@ -444,6 +485,24 @@ export function createPlayer(spawn, sheetSource = null) {
     kill() {
       if (p.state !== 'dead') enter('dead');
     },
+    // Combat damage: knockback away from the hit, brief invulnerability.
+    // Running out of budget is the same terminal 'dead' as any hazard.
+    hurt(dir) {
+      if (p.state === 'dead' || p.invuln > 0) return;
+      p.hp -= 1;
+      p.invuln = INVULN_TIME;
+      if (p.hp <= 0) { enter('dead'); return; }
+      p.from.x = p.x; p.from.y = p.y;
+      p.to.x = p.x + dir * HURT_KNOCKBACK;
+      p.to.y = p.y;
+      enter('hurt', HURT_TIME);
+    },
+    get hp() { return p.hp; },
+    get armed() { return p.armed; },
+    setWeapon(v) { p.weapon = !!v; },
+    // The scene drains fire/shield intents each step and owns the bolts.
+    drainShots() { const s = p.pendingShots; p.pendingShots = []; return s; },
+    drainShield() { const s = p.pendingShield; p.pendingShield = false; return s; },
     // Teleport for room transitions: clears motion scratch so nothing
     // interpolates across the flip.
     place(pos) {
@@ -470,17 +529,20 @@ function renderPlayer(ctx, p, alpha, spriteSheet) {
   const inBackground = p.state === 'coverEnter' || p.state === 'cover' || p.state === 'coverExit';
   const crouched = p.state.startsWith('crouch') || p.state === 'roll';
 
+  // invulnerability flicker
+  if (p.invuln > 0 && p.state !== 'dead' && Math.floor(p.invuln * 14) % 2 === 0) return;
+
   if (spriteSheet) {
     ctx.save();
     ctx.globalAlpha = inBackground ? 0.55 : 1;
     const drew = drawSprite(ctx, spriteSheet, p.state, p.stateTime, x, y, p.facing);
     ctx.restore();
-    if (drew) return;
+    if (drew) { renderArm(ctx, p, x, y); return; }
   }
 
   ctx.save();
   ctx.globalAlpha = inBackground ? 0.55 : 1;
-  ctx.fillStyle = '#c8d3d8';
+  ctx.fillStyle = p.state === 'hurt' ? '#e8a0a0' : '#c8d3d8';
 
   if (p.state === 'dead') {
     // fallen flat along the ground
@@ -518,4 +580,21 @@ function renderPlayer(ctx, p, alpha, spriteSheet) {
   }
 
   ctx.restore();
+  renderArm(ctx, p, x, y);
+}
+
+// Levelled Cane-Arc, drawn over whichever body art rendered. The muzzle
+// glow doubles as the charge meter: cool blue building, amber when primed.
+function renderArm(ctx, p, x, y) {
+  if (!p.armed || p.state === 'dead') return;
+  const armY = y - p.h + 7;
+  ctx.fillStyle = '#9fb4be';
+  const ax = p.facing > 0 ? x + p.w / 2 : x - p.w / 2 - 8;
+  ctx.fillRect(ax, armY, 8, 2);
+  if (p.chargeT > 0.15) {
+    const full = p.chargeT >= CHARGE_TIME;
+    ctx.fillStyle = full ? '#ffd27a' : '#7ac8d8';
+    const mx = p.facing > 0 ? x + p.w / 2 + 8 : x - p.w / 2 - 11;
+    ctx.fillRect(mx, armY - (full ? 2 : 1), 3, full ? 6 : 4);
+  }
 }
