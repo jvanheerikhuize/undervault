@@ -11,8 +11,9 @@
 // Platforms are contiguous in x; a y-change at a shared edge is a ledge boundary.
 //
 // Sprite contract: createPlayer's optional second argument is a sheet loaded
-// via engine/spriteSheet.js (see docs/SPRITES.md). States without a matching
-// clip fall back to the placeholder rectangle art below, so a partial sheet
+// via engine.js (sheet format is documented in AGENTS.md). States without a
+// matching clip fall back to the placeholder rectangle art below, so a partial
+// sheet
 // (e.g. only 'idle' and 'walkStep' drawn so far) still renders cleanly.
 
 import { drawSprite } from './engine.js';
