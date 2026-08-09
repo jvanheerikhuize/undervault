@@ -243,7 +243,7 @@ let marekSheet = null;
 let marekSheetPromise = null;
 function loadMarekSheet() {
   if (!marekSheetPromise) {
-    marekSheetPromise = loadSpriteSheet('assets/sprites/marek.png', 'assets/sprites/marek.json')
+    marekSheetPromise = loadSpriteSheet('assets/sprites/detective.png', 'assets/sprites/detective.json')
       .then((sheet) => { marekSheet = sheet; })
       .catch(() => { marekSheet = null; });
   }
