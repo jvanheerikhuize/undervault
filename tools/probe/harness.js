@@ -60,7 +60,42 @@ function createHarness(page, { out, prefix }) {
     return state;
   };
 
-  return { wait, shot, tap, hold, probe, walkTo };
+  // Wait for the player to come to rest. The state machine commits to an
+  // animation, so a Z pressed while still stopping is swallowed — every
+  // interaction has to wait its turn.
+  const settle = async (tries = 25) => {
+    let state = await probe();
+    for (let i = 0; i < tries; i += 1) {
+      if (!state?.state || state.state === 'idle' || state.state === 'crouch') break;
+      await wait(60);
+      state = await probe();
+    }
+    return state;
+  };
+
+  // Settle, then interact, then give the prompt time to answer.
+  const use = async () => {
+    await settle();
+    await tap('KeyZ');
+    await wait(350);
+  };
+
+  // Cross screens until the probe reports the room actually flipped. One hold
+  // does not span a screen at the real walk speed, so run at the edge and
+  // re-check rather than guessing a duration.
+  const goto = async (id, dir, tries = 10) => {
+    const key = dir === 'left' ? 'ArrowLeft' : 'ArrowRight';
+    for (let i = 0; i < tries; i += 1) {
+      if ((await probe()).room === id) break;
+      await hold(key, 1200, 'ShiftLeft');
+      await wait(400);
+    }
+    const state = await probe();
+    console.log(`  in ${state.room} (wanted ${id})`);
+    return state;
+  };
+
+  return { wait, shot, tap, hold, probe, settle, use, walkTo, goto };
 }
 
 module.exports = { createHarness, wait };

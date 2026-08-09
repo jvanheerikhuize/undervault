@@ -1,32 +1,26 @@
-import { createVideo } from './engine/video.js';
-import { startLoop } from './engine/loop.js';
-import { createInput } from './engine/input.js';
-import { createScenes } from './engine/scenes.js';
-import { createDebug } from './engine/debug.js';
-import { titleScene } from './scenes/title.js';
-import { gameScene } from './scenes/game.js';
-import { deathScene } from './scenes/death.js';
-import { interludeScene } from './scenes/interlude.js';
+// Boot: wire video, input, scenes and the loop, then start on the title.
+
+import { createVideo, createInput, createScenes, createDebug, startLoop } from './engine.js';
+import { titleScene, gameScene, deathScene } from './game.js';
 
 const { ctx } = createVideo('screen');
 const input = createInput();
 
+// Scene factories need the switcher, which needs the scenes — so hand them a
+// shared object and fill in `scenes` once it exists.
 const shared = { input, scenes: null };
 const scenes = createScenes({
   title: titleScene(shared),
   game: gameScene(shared),
   death: deathScene(shared),
-  interlude: interludeScene(shared),
 });
 shared.scenes = scenes;
+
 scenes.switchTo('title');
 
-// Hook for the headless probes in tools/probe. Read-only, and null in every
-// scene that does not offer a snapshot, so nothing in the game depends on it.
+// Read-only state for the headless probe in tools/probe.
 window.__uvProbe = () => ({ scene: scenes.name, ...(scenes.probe() ?? {}) });
 
-// startLoop returns its stats object synchronously; callbacks first fire on the
-// next animation frame, by which time debug below is assigned.
 let debug;
 const stats = startLoop({
   update(dt) {
